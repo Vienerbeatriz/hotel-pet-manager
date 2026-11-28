@@ -2,6 +2,9 @@
 const CLIENT_KEY = "hotelPetClientes";
 const PET_KEY = "hotelPetAnimais";
 const CHAVE_VET_AGENDA = "petsitterAgendaVet";
+const CHAVE_FUNCIONARIOS = "petsitterFuncionarios";
+const CHAVE_REGISTROS_FUNCIONARIOS = "petsitterRegistrosFuncionarios";
+const funcionarioSelect = document.getElementById("vetFuncionario");
 
 const vetForm = document.getElementById("vetForm");
 const vetCards = document.getElementById("vetCards");
@@ -21,6 +24,9 @@ const parcelasInput = document.getElementById("vetParcelas");
 
 const tipoDescontoInput = document.getElementById("vetTipoDesconto");
 const valorDescontoInput = document.getElementById("vetValorDesconto");
+
+const tipoComissaoInput = document.getElementById("vetTipoComissao");
+const valorComissaoInput = document.getElementById("vetValorComissao");
 
 const filtroData = document.getElementById("filtroData");
 const filtroBusca = document.getElementById("filtroBusca");
@@ -317,6 +323,107 @@ function salvarAtendimentos() {
     }
 }
 
+function carregarFuncionariosAgenda() {
+    try {
+        const dados = JSON.parse(localStorage.getItem(CHAVE_FUNCIONARIOS));
+        return Array.isArray(dados) ? dados : [];
+    } catch {
+        return [];
+    }
+}
+
+function atualizarSelectFuncionarios() {
+    if (!funcionarioSelect) return;
+
+    const selecionado = funcionarioSelect.value;
+    const funcionarios = carregarFuncionariosAgenda();
+
+    funcionarioSelect.innerHTML = '<option value="">Selecione um funcionário (opcional)</option>';
+
+    funcionarios.forEach(funcionario => {
+        const opcao = document.createElement("option");
+        opcao.value = String(funcionario.id);
+        opcao.textContent = funcionario.nome;
+        funcionarioSelect.appendChild(opcao);
+    });
+
+    if (funcionarios.some(item => String(item.id) === String(selecionado))) {
+        funcionarioSelect.value = selecionado;
+    }
+}
+
+function registrarComissaoFuncionario(item) {
+    const funcionarioId = item.funcionarioId;
+    if (funcionarioId === undefined || funcionarioId === null || funcionarioId === "") {
+        return true;
+    }
+
+    const funcionarios = carregarFuncionariosAgenda();
+    const funcionario = funcionarios.find(
+        registro => String(registro.id) === String(funcionarioId)
+    );
+
+    if (!funcionario) {
+        alert("O funcionário selecionado não está mais cadastrado. Atualize a página e selecione novamente.");
+        return false;
+    }
+
+    let registros = [];
+    try {
+        const salvos = JSON.parse(localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS));
+        registros = Array.isArray(salvos) ? salvos : [];
+    } catch {
+        registros = [];
+    }
+
+    const valorServico = Math.max(0, Number(item.valor) || 0);
+    const porcentagem = Math.min(100, Math.max(0, Number(funcionario.comissao) || 0));
+    const valorComissao = valorServico * (porcentagem / 100);
+    const idRegistro = `agenda-vet-${item.id}`;
+
+    const novoRegistro = {
+        id: idRegistro,
+        funcionarioId: funcionario.id,
+        funcionarioNome: funcionario.nome,
+        data: item.data,
+        setor: "Veterinária",
+        valorServico,
+        comissaoPorcentagem: porcentagem,
+        valorComissao,
+        origemTipo: "agenda-vet",
+        origemId: String(item.id)
+    };
+
+    registros = registros.filter(registro => String(registro.id) !== idRegistro);
+    registros.push(novoRegistro);
+
+    try {
+        localStorage.setItem(CHAVE_REGISTROS_FUNCIONARIOS, JSON.stringify(registros));
+        return true;
+    } catch (erro) {
+        console.error("Erro ao registrar comissão do funcionário:", erro);
+        alert("O atendimento foi salvo, mas não foi possível registrar a comissão em Financeiro > Funcionários.");
+        return false;
+    }
+}
+
+function excluirRegistroFuncionarioVinculado(item) {
+    let registros = [];
+    try {
+        const salvos = JSON.parse(localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS));
+        registros = Array.isArray(salvos) ? salvos : [];
+    } catch {
+        return;
+    }
+
+    registros = registros.filter(registro =>
+        !(registro.origemTipo === "agenda-vet" &&
+          String(registro.origemId) === String(item.id))
+    );
+
+    localStorage.setItem(CHAVE_REGISTROS_FUNCIONARIOS, JSON.stringify(registros));
+}
+
 // ==============================
 // FORMATAÇÃO
 // ==============================
@@ -557,6 +664,31 @@ function atualizarFormaPagamento() {
 
 formaPagamentoInput.addEventListener("change", atualizarFormaPagamento);
 
+funcionarioSelect?.addEventListener("change", () => {
+    const funcionario = carregarFuncionariosAgenda().find(
+        item => String(item.id) === String(funcionarioSelect.value)
+    );
+
+    if (funcionario) {
+        tipoComissaoInput.value = "porcentagem";
+        valorComissaoInput.value = Number(funcionario.comissao) || 0;
+        valorComissaoInput.disabled = false;
+    } else {
+        tipoComissaoInput.value = "";
+        valorComissaoInput.value = "";
+        valorComissaoInput.disabled = true;
+    }
+});
+
+tipoComissaoInput.addEventListener("change", () => {
+    const possuiComissao = Boolean(tipoComissaoInput.value);
+    valorComissaoInput.disabled = !possuiComissao;
+
+    if (!possuiComissao) {
+        valorComissaoInput.value = "";
+    }
+});
+
 // ==============================
 // CADASTRAR ATENDIMENTO
 // ==============================
@@ -656,6 +788,32 @@ vetForm.addEventListener("submit", function(event) {
 
     const valorFinal = Math.max(0, valor - descontoAplicado);
 
+    const tipoComissao = tipoComissaoInput.value;
+    const valorInformadoComissao = valorComissaoInput.value.trim() === ""
+        ? 0
+        : Number(valorComissaoInput.value);
+
+    if (
+        tipoComissao &&
+        (!Number.isFinite(valorInformadoComissao) || valorInformadoComissao < 0)
+    ) {
+        alert("Informe um valor válido para a comissão.");
+        valorComissaoInput.focus();
+        return;
+    }
+
+    if (tipoComissao === "porcentagem" && valorInformadoComissao > 100) {
+        alert("A comissão percentual não pode ultrapassar 100%.");
+        valorComissaoInput.focus();
+        return;
+    }
+
+    const comissaoCalculada = tipoComissao === "porcentagem"
+        ? valorFinal * valorInformadoComissao / 100
+        : tipoComissao === "fixo"
+            ? valorInformadoComissao
+            : 0;
+
     const formaPagamento = formaPagamentoInput.value;
 
     const bancoPagamento = bancoPagamentoInput
@@ -698,6 +856,12 @@ vetForm.addEventListener("submit", function(event) {
 
         valor: valorFinal,
 
+        funcionarioId: funcionarioSelect?.value || "",
+        funcionarioNome: funcionarioSelect?.selectedOptions?.[0]?.textContent || "",
+        tipoComissao,
+        valorComissao: valorInformadoComissao,
+        comissaoCalculada,
+
         formaPagamento: formaPagamento || "",
         bancoPagamento: bancoPagamento || "",
 
@@ -722,6 +886,8 @@ vetForm.addEventListener("submit", function(event) {
         atendimentos.pop();
         return;
     }
+
+    registrarComissaoFuncionario(novoAtendimento);
 
     atualizarAgenda();
 
@@ -751,6 +917,8 @@ vetForm.addEventListener("reset", function() {
     setTimeout(() => {
         atualizarProcedimentos();
         atualizarFormaPagamento();
+
+        valorComissaoInput.disabled = !tipoComissaoInput.value;
 
         petSelect.innerHTML = '<option value="">Selecione um pet</option>';
         petSelect.disabled = true;
@@ -870,6 +1038,15 @@ function criarCartaoAtendimento(item) {
     adicionarInformacao(grade, "Categoria", item.categoria);
     adicionarInformacao(grade, "Veterinário", item.veterinario);
     adicionarInformacao(grade, "Clínica / laboratório", item.clinica);
+    adicionarInformacao(
+        grade,
+        "Comissão",
+        item.tipoComissao === "porcentagem"
+            ? `${Number(item.valorComissao) || 0}% (${formatarMoeda(item.comissaoCalculada)})`
+            : item.tipoComissao === "fixo"
+                ? formatarMoeda(item.comissaoCalculada)
+                : "Sem comissão"
+    );
 
     adicionarInformacao(
         grade,
@@ -1124,6 +1301,9 @@ vetCards.addEventListener("click", function(event) {
             return;
         }
 
+        const excluido = anteriores.find(item => String(item.id) === String(id));
+        if (excluido) excluirRegistroFuncionarioVinculado(excluido);
+
         atualizarAgenda();
 
         alert("Atendimento excluído com sucesso.");
@@ -1146,10 +1326,15 @@ window.addEventListener("storage", function(event) {
     if (
         event.key === CLIENT_KEY ||
         event.key === PET_KEY ||
-        event.key === CHAVE_VET_AGENDA
+        event.key === CHAVE_VET_AGENDA ||
+        event.key === CHAVE_FUNCIONARIOS
     ) {
         atualizarClientes();
         atualizarAgenda();
+
+        if (event.key === CHAVE_FUNCIONARIOS) {
+            atualizarSelectFuncionarios();
+        }
     }
 });
 
@@ -1164,5 +1349,6 @@ window.addEventListener("pageshow", function() {
 
 atualizarClientes();
 atualizarProcedimentos();
+atualizarSelectFuncionarios();
 atualizarFormaPagamento();
 atualizarAgenda();

@@ -382,6 +382,167 @@
             </div>
         </section>
 
+
+        <!-- CRÉDITOS DE CLIENTES -->
+
+        <section class="client-list panel">
+
+            <div class="list-header">
+                <div>
+                    <h2>💳 Créditos de clientes</h2>
+                    <p>
+                        Controle valores antecipados e utilize o saldo manualmente
+                        para o cliente e pet selecionados.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="btnCreditosClientes"
+                    class="btn-primary"
+                >
+                    💳 Créditos de clientes
+                </button>
+            </div>
+
+            <div id="creditosClientesArea" hidden style="margin-top:20px;">
+
+            <div class="client-form" style="padding:0; margin:20px 0 25px;">
+                <h3>➕ Adicionar crédito</h3>
+
+                <form id="creditoAdicionarForm">
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="creditoAdicionarCliente">Cliente</label>
+                            <select id="creditoAdicionarCliente" required>
+                                <option value="">Selecione o cliente</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="creditoAdicionarPet">Pet</label>
+                            <select id="creditoAdicionarPet" required disabled>
+                                <option value="">Selecione primeiro o cliente</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="creditoAdicionarValor">Valor do crédito (R$)</label>
+                            <input
+                                type="number"
+                                id="creditoAdicionarValor"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="Ex.: 2000,00"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="creditoAdicionarData">Data do recebimento</label>
+                            <input type="date" id="creditoAdicionarData" required>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">
+                            Adicionar crédito
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="client-form" style="padding:0; margin:0 0 25px;">
+                <h3>➖ Utilizar crédito</h3>
+
+                <form id="creditoUtilizarForm">
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="creditoUtilizarCliente">Cliente</label>
+                            <select id="creditoUtilizarCliente" required>
+                                <option value="">Selecione o cliente</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="creditoUtilizarPet">Pet</label>
+                            <select id="creditoUtilizarPet" required disabled>
+                                <option value="">Selecione primeiro o cliente</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="creditoUtilizarDescricao">Serviço / descrição</label>
+                            <input
+                                type="text"
+                                id="creditoUtilizarDescricao"
+                                placeholder="Ex.: Banho, hospedagem..."
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="creditoUtilizarValor">Valor a descontar (R$)</label>
+                            <input
+                                type="number"
+                                id="creditoUtilizarValor"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="0,00"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="creditoUtilizarData">Data da utilização</label>
+                            <input type="date" id="creditoUtilizarData" required>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">
+                            Confirmar utilização
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div style="margin-bottom:25px;">
+                <h3>💰 Saldos disponíveis</h3>
+                <div
+                    id="creditoResumoCards"
+                    class="financeiro-cards"
+                    style="margin-top:15px;"
+                >
+                    <p class="empty-table">Nenhum crédito cadastrado.</p>
+                </div>
+            </div>
+
+            <div>
+                <h3>📋 Histórico de créditos</h3>
+                <div
+                    id="creditoHistoricoCards"
+                    class="financeiro-cards"
+                    style="margin-top:15px;"
+                >
+                    <p class="empty-table">Nenhuma movimentação registrada.</p>
+                </div>
+            </div>
+
+            <p style="color:#777; font-size:12px; margin-top:18px;">
+                O crédito fica vinculado somente ao cliente e ao pet selecionados.
+                A utilização é manual e não altera automaticamente os lançamentos
+                de serviços ou os indicadores financeiros.
+            </p>
+
+            </div>
+
+        </section>
+
         <!-- PAGAMENTOS DAS HOSPEDAGENS -->
 
         <section class="client-list panel">
@@ -577,6 +738,35 @@
 
         </section>
 
+        <!-- DESEMPENHO FINANCEIRO -->
+
+        <section class="client-list panel">
+            <div class="list-header">
+                <div>
+                    <h2>📊 Desempenho financeiro</h2>
+                    <p>Compare receitas, despesas e saldo dos últimos meses.</p>
+                </div>
+                <button type="button" id="btnDesempenhoFinanceiro" class="btn-primary">
+                    📊 Ver desempenho
+                </button>
+            </div>
+
+            <div id="desempenhoFinanceiroArea" hidden style="margin-top:20px;">
+                <div style="display:flex; flex-wrap:wrap; gap:15px; margin-bottom:18px;">
+                    <span style="font-size:13px;">🟠 Receita</span>
+                    <span style="font-size:13px;">🔴 Despesas</span>
+                    <span style="font-size:13px;">🟢 Saldo</span>
+                </div>
+                <div id="desempenhoFinanceiroGrafico"
+                    style="display:flex; align-items:flex-end; justify-content:space-around; gap:12px; min-height:260px; padding:20px 10px 8px; border-bottom:1px solid #ddd; overflow-x:auto;">
+                </div>
+                <p style="font-size:12px; color:#777; margin-top:12px;">
+                    Valores calculados a partir dos pagamentos registrados e das despesas cadastradas.
+                    O saldo mensal corresponde à receita menos as despesas do mês.
+                </p>
+            </div>
+        </section>
+
         <footer>
             <span class="nomeHotelDinamico">Petsitter</span> © 2026
         </footer>
@@ -584,7 +774,7 @@
     </main>
 </div>
 
-<script src="js/financeiro.js?v=9"></script>
+<script src="js/financeiro.js?v=10"></script>
 <script src="js/app.js?v=9"></script>
 
 </body>

@@ -3,6 +3,8 @@ const CHAVE_DESPESAS = "hotelPetDespesas";
 const CHAVE_BANHO = "petsitterAgendaBanho";
 const CHAVE_VET = "petsitterAgendaVet";
 const CHAVE_PETS = "hotelPetAnimais";
+const CHAVE_CLIENTES = "hotelPetClientes";
+const CHAVE_CREDITOS = "petsitterCreditosClientes";
 const CHAVE_HISTORICO_RESERVAS = "hotelPetHistoricoFinanceiroReservas";
 const CHAVE_AJUSTES_FINANCEIROS = "hotelPetAjustesFinanceiros";
 
@@ -15,6 +17,22 @@ const pagamentosCards = document.getElementById("pagamentosCards");
 const despesasCards = document.getElementById("despesasCards");
 const banhoCards = document.getElementById("banhoCards");
 const vetCards = document.getElementById("vetCards");
+
+const creditoAdicionarForm = document.getElementById("creditoAdicionarForm");
+const creditoAdicionarCliente = document.getElementById("creditoAdicionarCliente");
+const creditoAdicionarPet = document.getElementById("creditoAdicionarPet");
+const creditoAdicionarValor = document.getElementById("creditoAdicionarValor");
+const creditoAdicionarData = document.getElementById("creditoAdicionarData");
+
+const creditoUtilizarForm = document.getElementById("creditoUtilizarForm");
+const creditoUtilizarCliente = document.getElementById("creditoUtilizarCliente");
+const creditoUtilizarPet = document.getElementById("creditoUtilizarPet");
+const creditoUtilizarDescricao = document.getElementById("creditoUtilizarDescricao");
+const creditoUtilizarValor = document.getElementById("creditoUtilizarValor");
+const creditoUtilizarData = document.getElementById("creditoUtilizarData");
+
+const creditoResumoCards = document.getElementById("creditoResumoCards");
+const creditoHistoricoCards = document.getElementById("creditoHistoricoCards");
 
 const arquivadosArea = document.getElementById("arquivadosArea");
 const arquivadosCards = document.getElementById("arquivadosCards");
@@ -51,6 +69,7 @@ let atendimentosVet = carregarLista(CHAVE_VET);
 
 let funcionarios = carregarLista(CHAVE_FUNCIONARIOS);
 let registrosFuncionarios = carregarLista(CHAVE_REGISTROS_FUNCIONARIOS);
+let movimentacoesCreditos = carregarLista(CHAVE_CREDITOS);
 
 function salvarDespesas() {
     localStorage.setItem(CHAVE_DESPESAS, JSON.stringify(despesas));
@@ -948,6 +967,10 @@ function atualizarFinanceiro() {
     atualizarCartoesVet();
     atualizarCartoesDespesas();
     atualizarFuncionarios();
+
+    if (desempenhoFinanceiroArea && !desempenhoFinanceiroArea.hidden) {
+        atualizarGraficoDesempenho();
+    }
 }
 
 // ==============================
@@ -1475,6 +1498,12 @@ function excluirDespesa(indice) {
 const btnFuncionarios = document.getElementById("btnFuncionarios");
 const funcionariosArea = document.getElementById("funcionariosArea");
 
+const btnCreditosClientes = document.getElementById("btnCreditosClientes");
+const creditosClientesArea = document.getElementById("creditosClientesArea");
+const btnDesempenhoFinanceiro = document.getElementById("btnDesempenhoFinanceiro");
+const desempenhoFinanceiroArea = document.getElementById("desempenhoFinanceiroArea");
+const desempenhoFinanceiroGrafico = document.getElementById("desempenhoFinanceiroGrafico");
+
 const funcionarioForm = document.getElementById("funcionarioForm");
 const funcionarioId = document.getElementById("funcionarioId");
 const funcionarioNome = document.getElementById("funcionarioNome");
@@ -1509,6 +1538,134 @@ if (btnFuncionarios && funcionariosArea) {
 
         if (!funcionariosArea.hidden) {
             atualizarFuncionarios();
+        }
+    });
+}
+
+// ==============================
+// ABRIR E FECHAR CRÉDITOS DE CLIENTES
+// ==============================
+
+if (btnCreditosClientes && creditosClientesArea) {
+    btnCreditosClientes.addEventListener("click", () => {
+        creditosClientesArea.hidden = !creditosClientesArea.hidden;
+
+        btnCreditosClientes.textContent = creditosClientesArea.hidden
+            ? "💳 Créditos de clientes"
+            : "✖ Fechar créditos";
+
+        if (!creditosClientesArea.hidden) {
+            configurarFormulariosCreditos();
+            atualizarCreditos();
+        }
+    });
+}
+
+
+// ==============================
+// GRÁFICO DE DESEMPENHO FINANCEIRO
+// ==============================
+
+function dataParaMes(data) {
+    if (!data) return null;
+    const partes = String(data).split("-");
+    if (partes.length < 2) return null;
+
+    const ano = Number(partes[0]);
+    const mes = Number(partes[1]);
+    if (!ano || mes < 1 || mes > 12) return null;
+
+    return `${ano}-${String(mes).padStart(2, "0")}`;
+}
+
+function atualizarGraficoDesempenho() {
+    if (!desempenhoFinanceiroGrafico) return;
+
+    const hoje = new Date();
+    const meses = [];
+
+    for (let i = 5; i >= 0; i--) {
+        const data = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+        const chave = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+        meses.push({
+            chave,
+            nome: data.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
+            receita: 0,
+            despesas: 0
+        });
+    }
+
+    const porMes = Object.fromEntries(meses.map(mes => [mes.chave, mes]));
+
+    carregarLista(CHAVE_RESERVAS).forEach(reserva => {
+        const valor = Math.max(0, Number(reserva.valorPago) || 0);
+        const mes = dataParaMes(reserva.dataPagamento || reserva.dataEntrada || reserva.dataCadastro);
+        if (mes && porMes[mes]) porMes[mes].receita += valor;
+    });
+
+    [CHAVE_BANHO, CHAVE_VET].forEach(chave => {
+        carregarLista(chave).forEach(item => {
+            if (!servicoFoiRecebido(item)) return;
+            const mes = dataParaMes(item.data || item.dataAtendimento || item.dataCadastro);
+            if (mes && porMes[mes]) porMes[mes].receita += Math.max(0, Number(item.valor) || 0);
+        });
+    });
+
+    carregarLista(CHAVE_DESPESAS).forEach(despesa => {
+        const mes = dataParaMes(despesa.data);
+        if (mes && porMes[mes]) porMes[mes].despesas += Math.max(0, Number(despesa.valor) || 0);
+    });
+
+    const maior = Math.max(
+        1,
+        ...meses.flatMap(mes => [mes.receita, mes.despesas, Math.abs(mes.receita - mes.despesas)])
+    );
+
+    desempenhoFinanceiroGrafico.innerHTML = meses.map(mes => {
+        const saldo = mes.receita - mes.despesas;
+        const barras = [
+            { nome: "Receita", valor: mes.receita, cor: "#EB9933" },
+            { nome: "Despesas", valor: mes.despesas, cor: "#D9534F" },
+            { nome: "Saldo", valor: saldo, cor: "#369B69" }
+        ];
+
+        return `
+            <div style="flex:1; min-width:65px; max-width:110px; text-align:center;">
+                <div style="height:205px; display:flex; align-items:flex-end; justify-content:center; gap:4px;">
+                    ${barras.map(barra => {
+                        const altura = barra.valor === 0 ? 0 : Math.max(3, Math.abs(barra.valor) / maior * 175);
+                        return `
+                            <div title="${barra.nome}: ${moeda(barra.valor)}"
+                                style="width:25%; max-width:24px; height:${altura}px; background:${barra.cor}; border-radius:5px 5px 0 0;">
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
+                <strong style="display:block; font-size:12px; margin-top:8px; text-transform:capitalize;">
+                    ${escaparHTML(mes.nome)}
+                </strong>
+                <small style="display:block; color:#777; font-size:10px;">${mes.chave.slice(0, 4)}</small>
+                <small style="display:block; font-size:10px; margin-top:4px;">Saldo: ${moeda(saldo)}</small>
+            </div>
+        `;
+    }).join("");
+}
+
+
+// ==============================
+// ABRIR E FECHAR DESEMPENHO FINANCEIRO
+// ==============================
+
+if (btnDesempenhoFinanceiro && desempenhoFinanceiroArea) {
+    btnDesempenhoFinanceiro.addEventListener("click", () => {
+        desempenhoFinanceiroArea.hidden = !desempenhoFinanceiroArea.hidden;
+
+        btnDesempenhoFinanceiro.textContent = desempenhoFinanceiroArea.hidden
+            ? "📊 Ver desempenho"
+            : "✖ Fechar desempenho";
+
+        if (!desempenhoFinanceiroArea.hidden) {
+            atualizarGraficoDesempenho();
         }
     });
 }
@@ -1972,6 +2129,430 @@ function atualizarRegistrosFuncionarios() {
     `).join("");
 }
 
+
+// ==============================
+// CRÉDITOS DE CLIENTES
+// ==============================
+
+function salvarMovimentacoesCreditos() {
+    localStorage.setItem(
+        CHAVE_CREDITOS,
+        JSON.stringify(movimentacoesCreditos)
+    );
+}
+
+function obterClienteEPet(clienteId, petId) {
+    const clientes = carregarLista(CHAVE_CLIENTES);
+    const pets = carregarLista(CHAVE_PETS);
+
+    const cliente = clientes.find(item =>
+        String(item.id) === String(clienteId)
+    );
+
+    const pet = pets.find(item =>
+        String(item.id) === String(petId) &&
+        String(item.tutorId) === String(clienteId)
+    );
+
+    if (!cliente || !pet) return null;
+
+    return { cliente, pet };
+}
+
+function preencherSelectClientesCredito(select) {
+    if (!select) return;
+
+    const selecionado = select.value;
+    const clientes = carregarLista(CHAVE_CLIENTES);
+
+    select.innerHTML = `
+        <option value="">Selecione o cliente</option>
+        ${clientes.map(cliente => `
+            <option value="${escaparHTML(cliente.id)}">
+                ${escaparHTML(cliente.nome)}
+            </option>
+        `).join("")}
+    `;
+
+    if (clientes.some(cliente =>
+        String(cliente.id) === String(selecionado)
+    )) {
+        select.value = selecionado;
+    }
+}
+
+function preencherPetsCredito(clienteSelect, petSelect) {
+    if (!clienteSelect || !petSelect) return;
+
+    const clienteId = clienteSelect.value;
+    const selecionado = petSelect.value;
+    const pets = carregarLista(CHAVE_PETS).filter(pet =>
+        String(pet.tutorId) === String(clienteId)
+    );
+
+    if (!clienteId) {
+        petSelect.innerHTML = `
+            <option value="">Selecione primeiro o cliente</option>
+        `;
+        petSelect.disabled = true;
+        return;
+    }
+
+    petSelect.disabled = false;
+
+    if (pets.length === 0) {
+        petSelect.innerHTML = `
+            <option value="">Nenhum pet cadastrado para este cliente</option>
+        `;
+        petSelect.disabled = true;
+        return;
+    }
+
+    petSelect.innerHTML = `
+        <option value="">Selecione o pet</option>
+        ${pets.map(pet => `
+            <option value="${escaparHTML(pet.id)}">
+                ${escaparHTML(pet.nome)}
+            </option>
+        `).join("")}
+    `;
+
+    if (pets.some(pet =>
+        String(pet.id) === String(selecionado)
+    )) {
+        petSelect.value = selecionado;
+    }
+}
+
+function obterChaveCredito(clienteId, petId) {
+    return `${String(clienteId)}::${String(petId)}`;
+}
+
+function calcularSaldoCredito(clienteId, petId) {
+    return movimentacoesCreditos.reduce((saldo, movimento) => {
+        if (
+            String(movimento.clienteId) !== String(clienteId) ||
+            String(movimento.petId) !== String(petId)
+        ) {
+            return saldo;
+        }
+
+        const valor = Number(movimento.valor) || 0;
+
+        if (movimento.tipo === "entrada") return saldo + valor;
+        if (movimento.tipo === "utilizacao") return saldo - valor;
+
+        return saldo;
+    }, 0);
+}
+
+let formulariosCreditosConfigurados = false;
+
+function configurarFormulariosCreditos() {
+    preencherSelectClientesCredito(creditoAdicionarCliente);
+    preencherSelectClientesCredito(creditoUtilizarCliente);
+
+    preencherPetsCredito(creditoAdicionarCliente, creditoAdicionarPet);
+    preencherPetsCredito(creditoUtilizarCliente, creditoUtilizarPet);
+
+    creditoAdicionarCliente?.addEventListener("change", () => {
+        if (creditoAdicionarPet) creditoAdicionarPet.value = "";
+        preencherPetsCredito(creditoAdicionarCliente, creditoAdicionarPet);
+    });
+
+    creditoUtilizarCliente?.addEventListener("change", () => {
+        if (creditoUtilizarPet) creditoUtilizarPet.value = "";
+        preencherPetsCredito(creditoUtilizarCliente, creditoUtilizarPet);
+    });
+
+    const hoje = new Date().toISOString().split("T")[0];
+
+    if (creditoAdicionarData && !creditoAdicionarData.value) {
+        creditoAdicionarData.value = hoje;
+    }
+
+    if (creditoUtilizarData && !creditoUtilizarData.value) {
+        creditoUtilizarData.value = hoje;
+    }
+
+    if (formulariosCreditosConfigurados) return;
+    formulariosCreditosConfigurados = true;
+
+    creditoAdicionarForm?.addEventListener("submit", event => {
+        event.preventDefault();
+
+        const clienteId = creditoAdicionarCliente.value;
+        const petId = creditoAdicionarPet.value;
+        const valor = Number(creditoAdicionarValor.value);
+        const data = creditoAdicionarData.value;
+        const dados = obterClienteEPet(clienteId, petId);
+
+        if (!dados) {
+            alert("Selecione um cliente e um pet válidos.");
+            return;
+        }
+
+        if (!Number.isFinite(valor) || valor <= 0 || !data) {
+            alert("Informe um valor e uma data válidos.");
+            return;
+        }
+
+        const novoMovimento = {
+            id: `credito-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            tipo: "entrada",
+            clienteId: String(dados.cliente.id),
+            clienteNome: dados.cliente.nome,
+            petId: String(dados.pet.id),
+            petNome: dados.pet.nome,
+            descricao: "Crédito adicionado",
+            valor,
+            data
+        };
+
+        movimentacoesCreditos.push(novoMovimento);
+
+        try {
+            salvarMovimentacoesCreditos();
+            creditoAdicionarForm.reset();
+            if (creditoAdicionarData) creditoAdicionarData.value = hoje;
+            preencherPetsCredito(creditoAdicionarCliente, creditoAdicionarPet);
+            atualizarCreditos();
+            alert("Crédito adicionado com sucesso!");
+        } catch (erro) {
+            console.error("Erro ao adicionar crédito:", erro);
+            movimentacoesCreditos = movimentacoesCreditos.filter(item =>
+                String(item.id) !== String(novoMovimento.id)
+            );
+            alert("Não foi possível salvar o crédito.");
+        }
+    });
+
+    creditoUtilizarForm?.addEventListener("submit", event => {
+        event.preventDefault();
+
+        const clienteId = creditoUtilizarCliente.value;
+        const petId = creditoUtilizarPet.value;
+        const descricao = creditoUtilizarDescricao.value.trim();
+        const valor = Number(creditoUtilizarValor.value);
+        const data = creditoUtilizarData.value;
+        const dados = obterClienteEPet(clienteId, petId);
+
+        if (!dados) {
+            alert("Selecione um cliente e um pet válidos.");
+            return;
+        }
+
+        if (!descricao || !Number.isFinite(valor) || valor <= 0 || !data) {
+            alert("Preencha a descrição, o valor e a data corretamente.");
+            return;
+        }
+
+        const saldoDisponivel = calcularSaldoCredito(clienteId, petId);
+
+        if (valor > saldoDisponivel) {
+            alert(
+                `Saldo insuficiente para este pet.\n\n` +
+                `Saldo disponível: ${moeda(saldoDisponivel)}`
+            );
+            return;
+        }
+
+        const novoMovimento = {
+            id: `credito-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            tipo: "utilizacao",
+            clienteId: String(dados.cliente.id),
+            clienteNome: dados.cliente.nome,
+            petId: String(dados.pet.id),
+            petNome: dados.pet.nome,
+            descricao,
+            valor,
+            data
+        };
+
+        movimentacoesCreditos.push(novoMovimento);
+
+        try {
+            salvarMovimentacoesCreditos();
+            creditoUtilizarForm.reset();
+            if (creditoUtilizarData) creditoUtilizarData.value = hoje;
+            preencherPetsCredito(creditoUtilizarCliente, creditoUtilizarPet);
+            atualizarCreditos();
+            alert("Utilização do crédito registrada com sucesso!");
+        } catch (erro) {
+            console.error("Erro ao utilizar crédito:", erro);
+            movimentacoesCreditos = movimentacoesCreditos.filter(item =>
+                String(item.id) !== String(novoMovimento.id)
+            );
+            alert("Não foi possível registrar a utilização.");
+        }
+    });
+
+    creditoHistoricoCards?.addEventListener("click", event => {
+        const botao = event.target.closest(".btn-estornar-credito");
+        if (!botao) return;
+
+        const id = botao.dataset.id;
+        const movimento = movimentacoesCreditos.find(item =>
+            String(item.id) === String(id)
+        );
+
+        if (!movimento || movimento.tipo !== "utilizacao") return;
+
+        const confirmar = confirm(
+            `Deseja estornar esta utilização de ${moeda(movimento.valor)}?\n\n` +
+            "O valor será devolvido ao saldo do pet."
+        );
+
+        if (!confirmar) return;
+
+        const listaAnterior = [...movimentacoesCreditos];
+        movimentacoesCreditos = movimentacoesCreditos.filter(item =>
+            String(item.id) !== String(id)
+        );
+
+        try {
+            salvarMovimentacoesCreditos();
+            atualizarCreditos();
+            alert("Utilização estornada. O saldo foi atualizado.");
+        } catch (erro) {
+            console.error("Erro ao estornar crédito:", erro);
+            movimentacoesCreditos = listaAnterior;
+            alert("Não foi possível estornar esta utilização.");
+        }
+    });
+}
+
+function atualizarCreditos() {
+    if (!creditoResumoCards || !creditoHistoricoCards) return;
+
+    movimentacoesCreditos = carregarLista(CHAVE_CREDITOS);
+
+    const pares = new Map();
+
+    movimentacoesCreditos.forEach(movimento => {
+        const chave = obterChaveCredito(
+            movimento.clienteId,
+            movimento.petId
+        );
+
+        if (!pares.has(chave)) {
+            pares.set(chave, {
+                clienteId: movimento.clienteId,
+                petId: movimento.petId,
+                clienteNome: movimento.clienteNome || "Cliente não informado",
+                petNome: movimento.petNome || "Pet não informado",
+                entradas: 0,
+                utilizacoes: 0
+            });
+        }
+
+        const par = pares.get(chave);
+        const valor = Number(movimento.valor) || 0;
+
+        if (movimento.tipo === "entrada") par.entradas += valor;
+        if (movimento.tipo === "utilizacao") par.utilizacoes += valor;
+    });
+
+    if (pares.size === 0) {
+        creditoResumoCards.innerHTML = `
+            <p class="mensagem-vazia">Nenhum crédito cadastrado.</p>
+        `;
+    } else {
+        creditoResumoCards.innerHTML = [...pares.values()].map(par => {
+            const saldo = par.entradas - par.utilizacoes;
+
+            return `
+                <div class="financeiro-card">
+                    <div class="financeiro-card-topo">
+                        <div>
+                            <h3>${escaparHTML(par.petNome)}</h3>
+                            <small style="color:#777;">
+                                Cliente: ${escaparHTML(par.clienteNome)}
+                            </small>
+                        </div>
+                        <strong style="color:${saldo > 0 ? "#16A34A" : "#EB9933"};">
+                            ${moeda(saldo)}
+                        </strong>
+                    </div>
+
+                    <div class="financeiro-valores">
+                        <div class="financeiro-valor-item">
+                            <span>Total adicionado</span>
+                            <strong>${moeda(par.entradas)}</strong>
+                        </div>
+                        <div class="financeiro-valor-item">
+                            <span>Total utilizado</span>
+                            <strong>${moeda(par.utilizacoes)}</strong>
+                        </div>
+                        <div class="financeiro-valor-item">
+                            <span>Saldo disponível</span>
+                            <strong>${moeda(saldo)}</strong>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    if (movimentacoesCreditos.length === 0) {
+        creditoHistoricoCards.innerHTML = `
+            <p class="mensagem-vazia">Nenhuma movimentação registrada.</p>
+        `;
+        return;
+    }
+
+    const historicoOrdenado = [...movimentacoesCreditos].sort((a, b) =>
+        String(b.data || "").localeCompare(String(a.data || "")) ||
+        String(b.id || "").localeCompare(String(a.id || ""))
+    );
+
+    creditoHistoricoCards.innerHTML = historicoOrdenado.map(movimento => {
+        const entrada = movimento.tipo === "entrada";
+        const cor = entrada ? "#16A34A" : "#DC2626";
+        const sinal = entrada ? "+" : "−";
+
+        return `
+            <div class="financeiro-card">
+                <div class="financeiro-card-topo">
+                    <div>
+                        <h3>${entrada ? "Crédito adicionado" : "Crédito utilizado"}</h3>
+                        <small style="color:#777;">
+                            ${escaparHTML(movimento.clienteNome)} ·
+                            ${escaparHTML(movimento.petNome)}
+                        </small>
+                    </div>
+                    <strong style="color:${cor};">
+                        ${sinal} ${moeda(movimento.valor)}
+                    </strong>
+                </div>
+
+                <div class="financeiro-valores">
+                    <div class="financeiro-valor-item">
+                        <span>Descrição</span>
+                        <strong>${escaparHTML(movimento.descricao || "-")}</strong>
+                    </div>
+                    <div class="financeiro-valor-item">
+                        <span>Data</span>
+                        <strong>${dataFormatada(movimento.data)}</strong>
+                    </div>
+                </div>
+
+                ${!entrada ? `
+                    <div class="form-actions">
+                        <button
+                            type="button"
+                            class="btn-excluir btn-estornar-credito"
+                            data-id="${escaparHTML(movimento.id)}"
+                        >
+                            Estornar utilização
+                        </button>
+                    </div>
+                ` : ""}
+            </div>
+        `;
+    }).join("");
+}
+
 // ==============================
 // ATUALIZAÇÕES AUTOMÁTICAS
 // ==============================
@@ -1979,16 +2560,22 @@ function atualizarRegistrosFuncionarios() {
 window.addEventListener("storage", () => {
     atualizarFinanceiro();
     atualizarFuncionarios();
+    configurarFormulariosCreditos();
+    atualizarCreditos();
 });
 
 window.addEventListener("pageshow", () => {
     atualizarFinanceiro();
     atualizarFuncionarios();
+    configurarFormulariosCreditos();
+    atualizarCreditos();
 });
 
 document.addEventListener("DOMContentLoaded", () => {
     atualizarFinanceiro();
     atualizarFuncionarios();
+    configurarFormulariosCreditos();
+    atualizarCreditos();
 });
 
 // ==============================
@@ -2001,3 +2588,5 @@ configurarBotoesZerar();
 
 atualizarFinanceiro();
 atualizarFuncionarios();
+configurarFormulariosCreditos();
+atualizarCreditos();

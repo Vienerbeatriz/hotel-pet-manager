@@ -38,45 +38,85 @@
             font-size: 13px;
             margin-bottom: 22px;
         }
-
         .precos-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 15px;
-        }
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+    width: 100%;
+}
 
-        .preco-card {
-            background: #FFFAF3;
-            border: 1px solid #F3D7B2;
-            border-radius: 12px;
-            padding: 17px;
-        }
+.preco-card {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: fit-content;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid #526957;
+    border-radius: 12px;
+    background: #2B362E;
+}
 
-        .preco-card h4 {
-            color: #D98220;
-            margin-bottom: 15px;
-        }
+.preco-card input[type="number"] {
+    box-sizing: border-box;
+}
 
-        .preco-card .form-group {
-            margin-bottom: 13px;
-        }
+#agendaForm input[type="checkbox"] {
+    width: auto;
+    margin-right: 7px;
+}
 
-        .preco-card .form-group:last-child {
-            margin-bottom: 0;
-        }
+#agendaForm label:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 0;
+}
 
-        .preco-card label {
-            font-size: 13px;
-        }
+#agendaValor,
+#agendaSubtotal {
+    font-weight: bold;
+}
 
-        .preco-card input {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #E8D7C1;
-            border-radius: 8px;
-            background: white;
-            color: #493A2B;
-        }
+.preco-card h4 {
+    color: #D98220;
+    margin: 0 0 15px;
+}
+
+.preco-card .form-group {
+    margin-bottom: 13px;
+}
+
+.preco-card .form-group:last-child {
+    margin-bottom: 0;
+}
+
+.preco-card label {
+    font-size: 13px;
+}
+
+.preco-card input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #526957;
+    border-radius: 8px;
+    background: #202923;
+    color: #E5EDE5;
+}
+
+@media (max-width: 850px) {
+    .precos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .precos-grid {
+        grid-template-columns: 1fr;
+    }
+}
 
         .precos-acoes {
             display: flex;
@@ -235,16 +275,12 @@
         }
 
         @media(max-width: 850px) {
-            .precos-grid {
-                grid-template-columns: 1fr 1fr;
-            }
+            .precos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
 
         @media(max-width: 650px) {
-            .precos-grid,
-            .agenda-resumo {
-                grid-template-columns: 1fr;
-            }
+            .precos-grid { grid-template-columns: 1fr; }
+            .agenda-resumo { grid-template-columns: 1fr; }
 
             .agenda-filtros {
                 flex-direction: column;
@@ -384,7 +420,7 @@
             <h2>🧡 Cuidados especiais para cada pet</h2>
             <p>
                 Gerencie os agendamentos, organize os serviços
-                e configure os valores de acordo com o porte ou tipo de pelo.
+                e configure os valores de acordo com o porte e os serviços escolhidos.
             </p>
         </section>
 
@@ -409,94 +445,75 @@
 
         </section>
 
+
         <!-- CONFIGURAÇÃO DE PREÇOS -->
 
         <section class="panel client-form">
-
             <h3 class="secao-titulo">💰 Tabela de preços</h3>
-
             <p class="secao-descricao">
-                Altere os valores de cada serviço diretamente aqui.
-                Os novos preços serão utilizados nos próximos agendamentos.
+                Valores padrão dos serviços. A cliente pode ajustar os preços quando necessário.
             </p>
 
             <div class="aviso-agenda" id="avisoConfigPrecos">
-                Os preços começam em R$ 0,00. Configure os nove valores
-                e salve a tabela antes de realizar os primeiros agendamentos.
+                Confira os valores antes de realizar os agendamentos.
             </div>
 
             <div class="precos-grid">
-
                 <div class="preco-card">
                     <h4>🛁 Banho</h4>
+                    <div class="form-group"><label for="banhoPequenoCurto">Pequeno — pelo curto (R$)</label><input type="number" id="banhoPequenoCurto" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="banhoPequenoLongo">Pequeno — pelo longo (R$)</label><input type="number" id="banhoPequenoLongo" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="banhoMedioCurto">Médio — pelo curto (R$)</label><input type="number" id="banhoMedioCurto" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="banhoMedioLongo">Médio — pelo longo (R$)</label><input type="number" id="banhoMedioLongo" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="banhoGrandeCurto">Grande — pelo curto (R$)</label><input type="number" id="banhoGrandeCurto" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="banhoGrandeLongo">Grande — pelo longo (R$)</label><input type="number" id="banhoGrandeLongo" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="shampooMedicinal">Adicional shampoo medicinal (R$)</label><input type="number" id="shampooMedicinal" min="0" step="0.01"></div>
+                </div>
 
-                    <div class="form-group">
-                        <label for="banhoPequeno">Porte pequeno (R$)</label>
-                        <input type="number" id="banhoPequeno" min="0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="banhoMedio">Porte médio (R$)</label>
-                        <input type="number" id="banhoMedio" min="0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="banhoGrande">Porte grande (R$)</label>
-                        <input type="number" id="banhoGrande" min="0" step="0.01">
-                    </div>
+                <div class="preco-card">
+                    <h4>🧴 Hidratação</h4>
+                    <div class="form-group"><label for="hidratacaoPequeno">Pequeno (R$)</label><input type="number" id="hidratacaoPequeno" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="hidratacaoMedio">Médio (R$)</label><input type="number" id="hidratacaoMedio" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="hidratacaoGrande">Grande (R$)</label><input type="number" id="hidratacaoGrande" min="0" step="0.01"></div>
                 </div>
 
                 <div class="preco-card">
                     <h4>✂️ Tosa higiênica</h4>
-
-                    <div class="form-group">
-                        <label for="tosaPequeno">Porte pequeno (R$)</label>
-                        <input type="number" id="tosaPequeno" min="0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="tosaMedio">Porte médio (R$)</label>
-                        <input type="number" id="tosaMedio" min="0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="tosaGrande">Porte grande (R$)</label>
-                        <input type="number" id="tosaGrande" min="0" step="0.01">
-                    </div>
+                    <div class="form-group"><label for="tosaPequeno">Pequeno (R$)</label><input type="number" id="tosaPequeno" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="tosaMedio">Médio (R$)</label><input type="number" id="tosaMedio" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="tosaGrande">Grande (R$)</label><input type="number" id="tosaGrande" min="0" step="0.01"></div>
                 </div>
 
                 <div class="preco-card">
-                    <h4>🐩 Tipo de pelo</h4>
-
-                    <div class="form-group">
-                        <label for="peloPequeno">Pelo curto (R$)</label>
-                        <input type="number" id="peloPequeno" min="0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="peloMedio">Pelo médio (R$)</label>
-                        <input type="number" id="peloMedio" min="0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="peloGrande">Pelo longo (R$)</label>
-                        <input type="number" id="peloGrande" min="0" step="0.01">
-                    </div>
+                    <h4>✂️ Cortes</h4>
+                    <div class="form-group"><label for="corteTesouraPequeno">Corte na tesoura — pequeno (R$)</label><input type="number" id="corteTesouraPequeno" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="corteTesouraMedio">Corte na tesoura — médio (R$)</label><input type="number" id="corteTesouraMedio" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="corteTesouraGrande">Corte na tesoura — grande (R$)</label><input type="number" id="corteTesouraGrande" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="corteMaquinaPequeno">Corte na máquina — pequeno (R$)</label><input type="number" id="corteMaquinaPequeno" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="corteMaquinaMedio">Corte na máquina — médio (R$)</label><input type="number" id="corteMaquinaMedio" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="corteMaquinaGrande">Corte na máquina — grande (R$)</label><input type="number" id="corteMaquinaGrande" min="0" step="0.01"></div>
                 </div>
 
+                <div class="preco-card">
+                    <h4>🪮 Desembolo</h4>
+                    <div class="form-group"><label for="desemboloPequeno">Pequeno (R$)</label><input type="number" id="desemboloPequeno" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="desemboloMedio">Médio (R$)</label><input type="number" id="desemboloMedio" min="0" step="0.01"></div>
+                    <div class="form-group"><label for="desemboloGrande">Grande (R$)</label><input type="number" id="desemboloGrande" min="0" step="0.01"></div>
+                </div>
+
+                <div class="preco-card">
+                    <h4>🚗 Transporte</h4>
+                    <div class="form-group"><label for="transporte">Taxa de transporte (R$)</label><input type="number" id="transporte" min="0" step="0.01"></div>
+                </div>
             </div>
 
             <div class="precos-acoes">
-                <button
-                    type="button"
-                    class="btn-agenda btn-salvar-precos"
-                    id="salvarPrecos"
-                >
+                <button type="button" class="btn-agenda btn-salvar-precos" id="salvarPrecos">
                     Salvar tabela de preços
                 </button>
             </div>
-
         </section>
+
 
         <!-- NOVO AGENDAMENTO -->
 
@@ -527,26 +544,105 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="agendaServico">Tipo de serviço *</label>
-                        <select id="agendaServico" required>
-                            <option value="">Selecione o serviço</option>
-                            <option value="banho">Banho</option>
-                            <option value="tosa">Tosa higiênica</option>
-                            <option value="pelo">Tipo de pelo</option>
+                        <label for="agendaFuncionario">Funcionário cadastrado</label>
+                        <select id="agendaFuncionario">
+                            <option value="">Selecione um funcionário (opcional)</option>
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label for="agendaPorte" id="labelClassificacao">
-                            Porte do pet *
-                        </label>
+                        <label for="agendaProfissional">Profissional responsável *</label>
+                        <input
+                            type="text"
+                            id="agendaProfissional"
+                            placeholder="Nome do funcionário"
+                            required
+                        >
+                    </div>
 
-                        <select id="agendaPorte" required>
-                            <option value="">Selecione o porte</option>
-                            <option value="pequeno">Pequeno</option>
-                            <option value="medio">Médio</option>
-                            <option value="grande">Grande</option>
+                    <div class="form-group">
+                        <label for="agendaDiasComPet">Quantidade de dias com o pet *</label>
+                        <input
+                            type="number"
+                            id="agendaDiasComPet"
+                            min="1"
+                            step="1"
+                            value="1"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="agendaTipoDiaria">Tipo de diária *</label>
+                        <select id="agendaTipoDiaria" required>
+                            <option value="">Selecione</option>
+                            <option value="Comum">Diária comum</option>
+                            <option value="Especial">Diária especial</option>
                         </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="agendaDescricaoDiaria">Descrição da diária</label>
+                        <input
+                            type="text"
+                            id="agendaDescricaoDiaria"
+                            placeholder="Descreva o tipo de diária"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="agendaTipoComissao">Tipo de comissão</label>
+                        <select id="agendaTipoComissao">
+                            <option value="">Sem comissão</option>
+                            <option value="porcentagem">Porcentagem (%)</option>
+                            <option value="fixo">Valor fixo (R$)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="agendaValorComissao">Valor da comissão</label>
+                        <input
+                            type="number"
+                            id="agendaValorComissao"
+                            min="0"
+                            step="0.01"
+                            placeholder="0,00"
+                            disabled
+                        >
+                    </div>
+
+
+                    <div class="form-group full-width">
+                        <label>Serviços do atendimento *</label>
+                        <div class="aviso-agenda" style="margin-bottom:10px">
+                            Selecione o banho e/ou os serviços adicionais desejados.
+                        </div>
+                        <div class="form-grid">
+                            <label><input type="checkbox" id="servicoBanho"> Banho</label>
+                            <label><input type="checkbox" id="servicoShampoo"> Shampoo medicinal (+ adicional)</label>
+                            <label><input type="checkbox" id="servicoHidratacao"> Hidratação</label>
+                            <label><input type="checkbox" id="servicoTosa"> Tosa higiênica</label>
+                            <label><input type="checkbox" id="servicoCorteTesoura"> Corte na tesoura</label>
+                            <label><input type="checkbox" id="servicoCorteMaquina"> Corte na máquina</label>
+                            <label><input type="checkbox" id="servicoDesembolo"> Desembolo</label>
+                            <label><input type="checkbox" id="servicoTransporte"> Incluir transporte (+ taxa)</label>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Porte identificado automaticamente</label>
+                                <div id="agendaPorteInfo" class="aviso-agenda">
+                                    Selecione um pet para identificar o porte.
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="agendaTipoPelo">Tipo de pelo *</label>
+                                <select id="agendaTipoPelo" required>
+                                    <option value="">Selecione</option>
+                                    <option value="curto">Pelo curto</option>
+                                    <option value="longo">Pelo longo</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="form-group">
@@ -560,18 +656,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="agendaValor">Valor do serviço (R$) *</label>
-                        <input
-                            type="number"
-                            id="agendaValor"
-                            min="0"
-                            step="0.01"
-                            placeholder="0,00"
-                            required
-                        >
+                        <label for="agendaValor">Valor total (R$)</label>
+                        <input type="number" id="agendaValor" min="0" step="0.01" placeholder="0,00" readonly>
                     </div>
-
-                    <!-- DESCONTO -->
 
                     <div class="form-group">
                         <label for="agendaTipoDesconto">Tipo de desconto</label>
@@ -583,17 +670,16 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="agendaValorDesconto">Valor do desconto</label>
-                        <input
-                            type="number"
-                            id="agendaValorDesconto"
-                            min="0"
-                            step="0.01"
-                            placeholder="Digite o desconto"
-                        >
+                        <label for="agendaValorDesconto">Desconto</label>
+                        <input type="number" id="agendaValorDesconto" min="0" step="0.01" placeholder="Opcional">
                     </div>
 
                     <div class="form-group">
+                        <label for="agendaSubtotal">Subtotal (R$)</label>
+                        <input type="text" id="agendaSubtotal" readonly>
+                    </div>
+
+<div class="form-group">
                         <label for="agendaFormaPagamento">Forma de pagamento</label>
                         <select id="agendaFormaPagamento">
                             <option value="">Ainda não foi pago</option>
@@ -726,7 +812,7 @@
 
 </div>
 
-<script src="js/agenda-banho.js?v=7"></script>
+<script type="module" src="js/agenda-banho.js?v=9"></script>
 <script src="js/app.js?v=9"></script>
 </body>
 </html>

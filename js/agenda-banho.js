@@ -1,9 +1,13 @@
+import supabase from "./supabase.js";
 
 const CLIENT_KEY = "hotelPetClientes";
 const PET_KEY = "hotelPetAnimais";
 
 const AGENDA_KEY = "petsitterAgendaBanho";
 const PRECOS_KEY = "petsitterPrecosBanho";
+const CHAVE_FUNCIONARIOS = "petsitterFuncionarios";
+const CHAVE_REGISTROS_FUNCIONARIOS = "petsitterRegistrosFuncionarios";
+const funcionarioSelect = document.getElementById("agendaFuncionario");
 
 const agendaForm = document.getElementById("agendaForm");
 const agendaCards = document.getElementById("agendaCards");
@@ -11,12 +15,29 @@ const agendaCards = document.getElementById("agendaCards");
 const tutorSelect = document.getElementById("agendaTutor");
 const petSelect = document.getElementById("agendaPet");
 
-const servicoSelect = document.getElementById("agendaServico");
-const porteSelect = document.getElementById("agendaPorte");
-const valorInput = document.getElementById("agendaValor");
+const porteInfo = document.getElementById("agendaPorteInfo");
+let porteSelecionado = "";
 
+const profissionalInput = document.getElementById("agendaProfissional");
+const diasComPetInput = document.getElementById("agendaDiasComPet");
+const tipoDiariaInput = document.getElementById("agendaTipoDiaria");
+const descricaoDiariaInput = document.getElementById("agendaDescricaoDiaria");
+const tipoComissaoInput = document.getElementById("agendaTipoComissao");
+const valorComissaoInput = document.getElementById("agendaValorComissao");
+const tipoPeloSelect = document.getElementById("agendaTipoPelo");
+const valorInput = document.getElementById("agendaValor");
 const tipoDescontoInput = document.getElementById("agendaTipoDesconto");
 const valorDescontoInput = document.getElementById("agendaValorDesconto");
+const servicosSelecionados = {
+    banho: document.getElementById("servicoBanho"),
+    shampoo: document.getElementById("servicoShampoo"),
+    hidratacao: document.getElementById("servicoHidratacao"),
+    tosa: document.getElementById("servicoTosa"),
+    corteTesoura: document.getElementById("servicoCorteTesoura"),
+    corteMaquina: document.getElementById("servicoCorteMaquina"),
+    desembolo: document.getElementById("servicoDesembolo"),
+    transporte: document.getElementById("servicoTransporte")
+};
 
 const avisoConfigPrecos = document.getElementById("avisoConfigPrecos");
 
@@ -24,7 +45,6 @@ const filtroData = document.getElementById("filtroData");
 const filtroStatus = document.getElementById("filtroStatus");
 const filtroBusca = document.getElementById("filtroBusca");
 
-const labelClassificacao = document.getElementById("labelClassificacao");
 
 const formaPagamentoInput = document.getElementById("agendaFormaPagamento");
 const bancoPagamentoInput = document.getElementById("agendaBancoPagamento");
@@ -33,26 +53,50 @@ const parcelasInput = document.getElementById("agendaParcelas");
 
 const camposPrecos = {
     banho: {
-        pequeno: "banhoPequeno",
-        medio: "banhoMedio",
-        grande: "banhoGrande"
+        pequenoCurto: "banhoPequenoCurto",
+        pequenoLongo: "banhoPequenoLongo",
+        medioCurto: "banhoMedioCurto",
+        medioLongo: "banhoMedioLongo",
+        grandeCurto: "banhoGrandeCurto",
+        grandeLongo: "banhoGrandeLongo",
+        shampoo: "shampooMedicinal"
+    },
+    hidratacao: {
+        pequeno: "hidratacaoPequeno",
+        medio: "hidratacaoMedio",
+        grande: "hidratacaoGrande"
     },
     tosa: {
         pequeno: "tosaPequeno",
         medio: "tosaMedio",
         grande: "tosaGrande"
     },
-    pelo: {
-        curto: "peloPequeno",
-        medio: "peloMedio",
-        longo: "peloGrande"
-    }
+    corteTesoura: {
+        pequeno: "corteTesouraPequeno",
+        medio: "corteTesouraMedio",
+        grande: "corteTesouraGrande"
+    },
+    corteMaquina: {
+        pequeno: "corteMaquinaPequeno",
+        medio: "corteMaquinaMedio",
+        grande: "corteMaquinaGrande"
+    },
+    desembolo: {
+        pequeno: "desemboloPequeno",
+        medio: "desemboloMedio",
+        grande: "desemboloGrande"
+    },
+    transporte: { taxa: "transporte" }
 };
 
 const precosPadrao = {
-    banho: { pequeno: 0, medio: 0, grande: 0 },
-    tosa: { pequeno: 0, medio: 0, grande: 0 },
-    pelo: { curto: 0, medio: 0, longo: 0 }
+    banho: { pequenoCurto: 55, pequenoLongo: 65, medioCurto: 75, medioLongo: 85, grandeCurto: 95, grandeLongo: 105, shampoo: 10 },
+    hidratacao: { pequeno: 15, medio: 25, grande: 35 },
+    tosa: { pequeno: 20, medio: 30, grande: 40 },
+    corteTesoura: { pequeno: 0, medio: 0, grande: 0 },
+    corteMaquina: { pequeno: 0, medio: 0, grande: 0 },
+    desembolo: { pequeno: 15, medio: 25, grande: 35 },
+    transporte: { taxa: 10 }
 };
 
 // ==============================
@@ -143,8 +187,8 @@ function carregarDados(chave, padrao = []) {
     }
 }
 
-let clientes = carregarDados(CLIENT_KEY);
-let pets = carregarDados(PET_KEY);
+let clientes = [];
+let pets = [];
 let agendamentos = carregarDados(AGENDA_KEY);
 let precos = carregarDados(PRECOS_KEY, precosPadrao);
 
@@ -174,6 +218,107 @@ function salvarPrecosStorage() {
     }
 }
 
+function carregarFuncionariosAgenda() {
+    try {
+        const dados = JSON.parse(localStorage.getItem(CHAVE_FUNCIONARIOS));
+        return Array.isArray(dados) ? dados : [];
+    } catch {
+        return [];
+    }
+}
+
+function atualizarSelectFuncionarios() {
+    if (!funcionarioSelect) return;
+
+    const selecionado = funcionarioSelect.value;
+    const funcionarios = carregarFuncionariosAgenda();
+
+    funcionarioSelect.innerHTML = '<option value="">Selecione um funcionário (opcional)</option>';
+
+    funcionarios.forEach(funcionario => {
+        const opcao = document.createElement("option");
+        opcao.value = String(funcionario.id);
+        opcao.textContent = funcionario.nome;
+        funcionarioSelect.appendChild(opcao);
+    });
+
+    if (funcionarios.some(item => String(item.id) === String(selecionado))) {
+        funcionarioSelect.value = selecionado;
+    }
+}
+
+function registrarComissaoFuncionario(item, setor, origemTipo) {
+    const funcionarioId = item.funcionarioId;
+    if (funcionarioId === undefined || funcionarioId === null || funcionarioId === "") {
+        return true;
+    }
+
+    const funcionarios = carregarFuncionariosAgenda();
+    const funcionario = funcionarios.find(
+        registro => String(registro.id) === String(funcionarioId)
+    );
+
+    if (!funcionario) {
+        alert("O funcionário selecionado não está mais cadastrado. Atualize a página e selecione novamente.");
+        return false;
+    }
+
+    let registros = [];
+    try {
+        const salvos = JSON.parse(localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS));
+        registros = Array.isArray(salvos) ? salvos : [];
+    } catch {
+        registros = [];
+    }
+
+    const valorServico = Math.max(0, Number(item.valor) || 0);
+    const porcentagem = Math.min(100, Math.max(0, Number(funcionario.comissao) || 0));
+    const valorComissao = valorServico * (porcentagem / 100);
+    const idRegistro = `${origemTipo}-${item.id}`;
+
+    const novoRegistro = {
+        id: idRegistro,
+        funcionarioId: funcionario.id,
+        funcionarioNome: funcionario.nome,
+        data: item.data,
+        setor,
+        valorServico,
+        comissaoPorcentagem: porcentagem,
+        valorComissao,
+        origemTipo,
+        origemId: String(item.id)
+    };
+
+    registros = registros.filter(registro => String(registro.id) !== idRegistro);
+    registros.push(novoRegistro);
+
+    try {
+        localStorage.setItem(CHAVE_REGISTROS_FUNCIONARIOS, JSON.stringify(registros));
+        return true;
+    } catch (erro) {
+        console.error("Erro ao registrar comissão do funcionário:", erro);
+        alert("O agendamento foi salvo, mas não foi possível registrar a comissão em Financeiro > Funcionários.");
+        return false;
+    }
+}
+
+function excluirRegistroFuncionarioVinculado(item, origemTipo) {
+    let registros = [];
+    try {
+        const salvos = JSON.parse(localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS));
+        registros = Array.isArray(salvos) ? salvos : [];
+    } catch {
+        return;
+    }
+
+    registros = registros.filter(registro =>
+        !(registro.origemTipo === origemTipo &&
+          String(registro.origemId) === String(item.id))
+    );
+
+    localStorage.setItem(CHAVE_REGISTROS_FUNCIONARIOS, JSON.stringify(registros));
+}
+
 // ==============================
 // FORMATAÇÃO
 // ==============================
@@ -193,7 +338,6 @@ function formatarData(data) {
 
     return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
-
 function obterDataLocalHoje() {
     const hoje = new Date();
 
@@ -203,14 +347,21 @@ function obterDataLocalHoje() {
         String(hoje.getDate()).padStart(2, "0")
     ].join("-");
 }
-
 function obterNomeServico(servico) {
     const nomes = {
         banho: "Banho",
+        shampoo: "Shampoo medicinal",
+        hidratacao: "Hidratação",
         tosa: "Tosa higiênica",
-        pelo: "Tipo de pelo"
+        corteTesoura: "Corte na tesoura",
+        corteMaquina: "Corte na máquina",
+        desembolo: "Desembolo",
+        transporte: "Transporte"
     };
 
+    if (servico && String(servico).includes(",")) {
+        return String(servico).split(",").map(item => nomes[item.trim()] || item.trim()).join(", ");
+    }
     return nomes[servico] || servico || "-";
 }
 
@@ -245,101 +396,26 @@ function normalizarTexto(texto) {
 }
 
 // ==============================
-// CÁLCULO DE DESCONTO
-// ==============================
-
-function calcularDesconto(subtotal, tipo, informado) {
-    subtotal = Number(subtotal) || 0;
-    informado = Number(informado) || 0;
-
-    if (subtotal <= 0 || informado <= 0) {
-        return 0;
-    }
-
-    if (tipo === "fixo") {
-        return Math.min(informado, subtotal);
-    }
-
-    if (tipo === "porcentagem") {
-        const porcentagem = Math.min(informado, 100);
-        return subtotal * (porcentagem / 100);
-    }
-
-    return 0;
-}
-
-function obterSubtotalAgendamento(item) {
-    if (item.subtotal !== undefined && item.subtotal !== null) {
-        return Number(item.subtotal) || 0;
-    }
-
-    // Compatibilidade com agendamentos antigos.
-    return Number(item.valor) || 0;
-}
-
-function obterDescontoAgendamento(item) {
-    if (item.descontoAplicado !== undefined) {
-        return Number(item.descontoAplicado) || 0;
-    }
-
-    return 0;
-}
-
-function obterTotalAgendamento(item) {
-    if (item.valor !== undefined && item.valor !== null) {
-        return Number(item.valor) || 0;
-    }
-
-    return Math.max(
-        0,
-        obterSubtotalAgendamento(item) - obterDescontoAgendamento(item)
-    );
-}
-
-function obterDescricaoDesconto(item) {
-    const desconto = obterDescontoAgendamento(item);
-
-    if (desconto <= 0) {
-        return "Sem desconto";
-    }
-
-    if (item.descontoTipo === "porcentagem") {
-        return `${Number(item.descontoInformado)}% (${formatarMoeda(desconto)})`;
-    }
-
-    return formatarMoeda(desconto);
-}
-
-// ==============================
 // CLIENTES E PETS
 // ==============================
 
 function atualizarClientes() {
-    clientes = carregarDados(CLIENT_KEY);
-
-    if (!Array.isArray(clientes)) clientes = [];
-
     tutorSelect.innerHTML = "";
 
     const inicial = document.createElement("option");
     inicial.value = "";
     inicial.textContent = "Selecione um tutor";
-
     tutorSelect.appendChild(inicial);
 
     clientes.forEach(cliente => {
         const opcao = document.createElement("option");
-        opcao.value = cliente.id;
+        opcao.value = String(cliente.id);
         opcao.textContent = cliente.nome;
         tutorSelect.appendChild(opcao);
     });
 }
 
 function atualizarPetsDoTutor() {
-    pets = carregarDados(PET_KEY);
-
-    if (!Array.isArray(pets)) pets = [];
-
     const tutorId = tutorSelect.value;
 
     petSelect.innerHTML = "";
@@ -347,7 +423,6 @@ function atualizarPetsDoTutor() {
     const inicial = document.createElement("option");
     inicial.value = "";
     inicial.textContent = "Selecione um pet";
-
     petSelect.appendChild(inicial);
 
     const petsDoTutor = pets.filter(
@@ -356,7 +431,7 @@ function atualizarPetsDoTutor() {
 
     petsDoTutor.forEach(pet => {
         const opcao = document.createElement("option");
-        opcao.value = pet.id;
+        opcao.value = String(pet.id);
         opcao.textContent = pet.nome;
         petSelect.appendChild(opcao);
     });
@@ -367,209 +442,149 @@ function atualizarPetsDoTutor() {
         inicial.textContent = "Este tutor não possui pets cadastrados";
     }
 
-    porteSelect.value = "";
+    porteSelecionado = "";
+    porteInfo.textContent = "Selecione um pet para identificar o porte.";
     atualizarValorAutomatico();
 }
 
 tutorSelect.addEventListener("change", atualizarPetsDoTutor);
 
+petSelect.addEventListener("change", () => {
+    const pet = pets.find(
+        registro => String(registro.id) === String(petSelect.value)
+    );
+
+    const porteNormalizado = normalizarPorte(pet?.porte);
+    const mapaPorte = {
+        pequeno: "pequeno",
+        medio: "medio",
+        grande: "grande"
+    };
+
+    porteSelecionado = mapaPorte[porteNormalizado] || "";
+
+    porteInfo.textContent = porteSelecionado
+        ? `Porte do pet: ${obterNomePorte(porteSelecionado)}`
+        : "O porte deste pet não está informado no cadastro.";
+
+    atualizarValorAutomatico();
+});
+
 // ==============================
-// PREÇOS
+// PREÇOS E CÁLCULO DOS SERVIÇOS
 // ==============================
 
 function carregarPrecos() {
-    const salvos = carregarDados(PRECOS_KEY, precosPadrao);
-    const peloSalvo = salvos.pelo || {};
+    const salvos = carregarDados(PRECOS_KEY, precosPadrao) || {};
+    precos = {};
 
-    precos = {
-        banho: {
-            ...precosPadrao.banho,
-            ...(salvos.banho || {})
-        },
-        tosa: {
-            ...precosPadrao.tosa,
-            ...(salvos.tosa || {})
-        },
-        pelo: {
-            curto: Number(peloSalvo.curto ?? peloSalvo.pequeno ?? 0),
-            medio: Number(peloSalvo.medio ?? 0),
-            longo: Number(peloSalvo.longo ?? peloSalvo.grande ?? 0)
-        }
-    };
-
-    for (const servico in camposPrecos) {
-        for (const classificacao in camposPrecos[servico]) {
-            const id = camposPrecos[servico][classificacao];
-            const campo = document.getElementById(id);
-
-            if (campo) {
-                campo.value = Number(precos[servico][classificacao] || 0);
-            }
-        }
+    for (const servico in precosPadrao) {
+        precos[servico] = {
+            ...precosPadrao[servico],
+            ...(salvos[servico] || {})
+        };
     }
 
+    // Migra os preços antigos para a nova tabela sem apagar os dados anteriores.
+    if (salvos.banho && salvos.banho.pequeno !== undefined && salvos.banho.pequenoCurto === undefined) {
+        precos.banho.pequenoCurto = Number(salvos.banho.pequeno) || precosPadrao.banho.pequenoCurto;
+    }
+    if (salvos.pelo && salvos.pelo.curto !== undefined) {
+        // Os valores antigos de tipo de pelo não são aplicados automaticamente
+        // aos novos preços por porte, para evitar alterar os valores definidos.
+    }
+
+    for (const servico in camposPrecos) {
+        for (const chave in camposPrecos[servico]) {
+            const campo = document.getElementById(camposPrecos[servico][chave]);
+            if (campo) campo.value = Number(precos[servico][chave] ?? 0);
+        }
+    }
     atualizarAvisoPrecos();
-}
-
-function todosPrecosConfigurados() {
-    for (const servico in camposPrecos) {
-        for (const classificacao in camposPrecos[servico]) {
-            const valor = Number(precos[servico][classificacao]);
-
-            if (!Number.isFinite(valor) || valor <= 0) {
-                return false;
-            }
-        }
-    }
-
-    return true;
+    atualizarValorAutomatico();
 }
 
 function atualizarAvisoPrecos() {
     if (!avisoConfigPrecos) return;
-
-    avisoConfigPrecos.style.display =
-        todosPrecosConfigurados() ? "none" : "block";
-}
-
-function verificarCamposPrecos() {
-    let existeValorZerado = false;
-
-    for (const servico in camposPrecos) {
-        for (const classificacao in camposPrecos[servico]) {
-            const id = camposPrecos[servico][classificacao];
-            const campo = document.getElementById(id);
-
-            if (
-                !campo ||
-                campo.value.trim() === "" ||
-                Number(campo.value) <= 0
-            ) {
-                existeValorZerado = true;
-            }
-        }
-    }
-
-    if (existeValorZerado) {
-        avisoConfigPrecos.style.display = "block";
-    } else {
-        atualizarAvisoPrecos();
-    }
+    avisoConfigPrecos.style.display = "none";
 }
 
 for (const servico in camposPrecos) {
-    for (const classificacao in camposPrecos[servico]) {
-        const id = camposPrecos[servico][classificacao];
-        const campo = document.getElementById(id);
-
-        campo.addEventListener("input", verificarCamposPrecos);
+    for (const chave in camposPrecos[servico]) {
+        const campo = document.getElementById(camposPrecos[servico][chave]);
+        campo?.addEventListener("input", atualizarAvisoPrecos);
     }
 }
 
 document.getElementById("salvarPrecos").addEventListener("click", function() {
-    const novosPrecos = {
-        banho: {},
-        tosa: {},
-        pelo: {}
-    };
-
+    const novosPrecos = {};
     for (const servico in camposPrecos) {
-        for (const classificacao in camposPrecos[servico]) {
-            const id = camposPrecos[servico][classificacao];
-            const campo = document.getElementById(id);
+        novosPrecos[servico] = {};
+        for (const chave in camposPrecos[servico]) {
+            const campo = document.getElementById(camposPrecos[servico][chave]);
             const valor = Number(campo.value);
-
-            if (
-                campo.value.trim() === "" ||
-                !Number.isFinite(valor) ||
-                valor <= 0
-            ) {
-                alert("Preencha os nove valores com preços maiores que zero.");
+            if (campo.value.trim() === "" || !Number.isFinite(valor) || valor < 0) {
+                alert("Preencha todos os preços com valores iguais ou maiores que zero.");
                 campo.focus();
                 return;
             }
-
-            novosPrecos[servico][classificacao] = valor;
+            novosPrecos[servico][chave] = valor;
         }
     }
-
-    const precosAnteriores = precos;
+    const anteriores = precos;
     precos = novosPrecos;
-
     if (!salvarPrecosStorage()) {
-        precos = precosAnteriores;
+        precos = anteriores;
         return;
     }
-
-    atualizarAvisoPrecos();
     atualizarValorAutomatico();
-
     alert("Tabela de preços atualizada com sucesso! 🧡");
 });
 
-// ==============================
-// CLASSIFICAÇÃO DO PET
-// ==============================
+function obterValorBrutoServicos() {
+    const porte = porteSelecionado;
+    const pelo = tipoPeloSelect.value;
+    if (!porte) return 0;
 
-function atualizarOpcoesClassificacao() {
-    const tipoPelo = servicoSelect.value === "pelo";
-
-    labelClassificacao.textContent = tipoPelo
-        ? "Tipo de pelo *"
-        : "Porte do pet *";
-
-    if (tipoPelo) {
-        porteSelect.innerHTML = `
-            <option value="">Selecione o tipo de pelo</option>
-            <option value="curto">Pelo curto</option>
-            <option value="medio">Pelo médio</option>
-            <option value="longo">Pelo longo</option>
-        `;
-    } else {
-        porteSelect.innerHTML = `
-            <option value="">Selecione o porte</option>
-            <option value="pequeno">Pequeno</option>
-            <option value="medio">Médio</option>
-            <option value="grande">Grande</option>
-        `;
+    let total = 0;
+    if (servicosSelecionados.banho.checked) {
+        if (!pelo) return null;
+        total += Number(precos.banho[porte + (pelo === "curto" ? "Curto" : "Longo")] || 0);
     }
+    if (servicosSelecionados.shampoo.checked) total += Number(precos.banho.shampoo || 0);
+    if (servicosSelecionados.hidratacao.checked) total += Number(precos.hidratacao[porte] || 0);
+    if (servicosSelecionados.tosa.checked) total += Number(precos.tosa[porte] || 0);
+    if (servicosSelecionados.corteTesoura.checked) total += Number(precos.corteTesoura[porte] || 0);
+    if (servicosSelecionados.corteMaquina.checked) total += Number(precos.corteMaquina[porte] || 0);
+    if (servicosSelecionados.desembolo.checked) total += Number(precos.desembolo[porte] || 0);
+    if (servicosSelecionados.transporte.checked) total += Number(precos.transporte.taxa || 0);
 
-    atualizarValorAutomatico();
+    return total;
 }
 
-function obterPrecoAtual() {
-    const servico = servicoSelect.value;
-    const classificacao = porteSelect.value;
-
-    if (!servico || !classificacao) return null;
-
-    return Number(precos?.[servico]?.[classificacao] ?? 0);
+function calcularDesconto(subtotal) {
+    const tipo = tipoDescontoInput.value;
+    const informado = Math.max(0, Number(valorDescontoInput.value) || 0);
+    if (!tipo || !informado) return 0;
+    const desconto = tipo === "porcentagem" ? subtotal * Math.min(informado, 100) / 100 : informado;
+    return Math.min(subtotal, desconto);
 }
 
 function atualizarValorAutomatico() {
-    const valor = obterPrecoAtual();
-
-    valorInput.value = valor === null ? "" : valor.toFixed(2);
+    if (!valorInput) return;
+    const subtotal = obterValorBrutoServicos();
+    if (subtotal === null) {
+        valorInput.value = "";
+        return;
+    }
+    const desconto = calcularDesconto(subtotal);
+    valorInput.value = Math.max(0, subtotal - desconto).toFixed(2);
 }
 
-servicoSelect.addEventListener("change", atualizarOpcoesClassificacao);
-porteSelect.addEventListener("change", atualizarValorAutomatico);
-
-petSelect.addEventListener("change", function() {
-    const pet = pets.find(
-        item => String(item.id) === String(petSelect.value)
-    );
-
-    if (!pet || !pet.porte) return;
-    if (servicoSelect.value === "pelo") return;
-
-    const porte = normalizarPorte(pet.porte);
-
-    if (["pequeno", "medio", "grande"].includes(porte)) {
-        porteSelect.value = porte;
-        atualizarValorAutomatico();
-    }
-});
+Object.values(servicosSelecionados).forEach(campo => campo.addEventListener("change", atualizarValorAutomatico));
+tipoPeloSelect.addEventListener("change", atualizarValorAutomatico);
+tipoDescontoInput.addEventListener("change", atualizarValorAutomatico);
+valorDescontoInput.addEventListener("input", atualizarValorAutomatico);
 
 // ==============================
 // FORMA DE PAGAMENTO
@@ -589,18 +604,39 @@ function atualizarFormaPagamento() {
 
 formaPagamentoInput.addEventListener("change", atualizarFormaPagamento);
 
+funcionarioSelect?.addEventListener("change", () => {
+    const funcionario = carregarFuncionariosAgenda().find(
+        item => String(item.id) === String(funcionarioSelect.value)
+    );
+
+    if (funcionario) {
+        profissionalInput.value = funcionario.nome;
+        tipoComissaoInput.value = "porcentagem";
+        valorComissaoInput.value = Number(funcionario.comissao) || 0;
+        valorComissaoInput.disabled = false;
+    } else {
+        profissionalInput.value = "";
+        tipoComissaoInput.value = "";
+        valorComissaoInput.value = "";
+        valorComissaoInput.disabled = true;
+    }
+});
+
+tipoComissaoInput.addEventListener("change", () => {
+    const possuiComissao = Boolean(tipoComissaoInput.value);
+    valorComissaoInput.disabled = !possuiComissao;
+
+    if (!possuiComissao) {
+        valorComissaoInput.value = "";
+    }
+});
+
 // ==============================
 // CADASTRAR AGENDAMENTO
 // ==============================
 
 agendaForm.addEventListener("submit", function(event) {
     event.preventDefault();
-
-    clientes = carregarDados(CLIENT_KEY);
-    pets = carregarDados(PET_KEY);
-
-    if (!Array.isArray(clientes)) clientes = [];
-    if (!Array.isArray(pets)) pets = [];
 
     const tutorId = tutorSelect.value;
     const petId = petSelect.value;
@@ -623,59 +659,28 @@ agendaForm.addEventListener("submit", function(event) {
         return;
     }
 
-    if (!servicoSelect.value || !porteSelect.value) {
-        alert("Selecione o serviço e sua classificação.");
+    const algumServico = Object.values(servicosSelecionados).some(campo => campo.checked);
+    if (!algumServico || !porteSelecionado) {
+        alert("O pet precisa ter o porte informado no cadastro e pelo menos um serviço selecionado.");
+        return;
+    }
+    if (servicosSelecionados.banho.checked && !tipoPeloSelect.value) {
+        alert("Selecione o tipo de pelo para calcular o banho.");
         return;
     }
 
-    const subtotal = Number(valorInput.value);
+    const subtotal = obterValorBrutoServicos();
+    const descontoAplicado = calcularDesconto(subtotal);
+    const valor = Math.max(0, subtotal - descontoAplicado);
 
     if (
-        !Number.isFinite(subtotal) ||
-        subtotal < 0 ||
+        !Number.isFinite(valor) ||
+        valor < 0 ||
         valorInput.value.trim() === ""
     ) {
         alert("Informe um valor válido para o serviço.");
         return;
     }
-
-    const tipoDesconto = tipoDescontoInput.value;
-    const descontoInformado = Number(valorDescontoInput.value) || 0;
-
-    if (
-        valorDescontoInput.value.trim() !== "" &&
-        (
-            !Number.isFinite(Number(valorDescontoInput.value)) ||
-            Number(valorDescontoInput.value) < 0
-        )
-    ) {
-        alert("Informe um valor de desconto válido.");
-        valorDescontoInput.focus();
-        return;
-    }
-
-    if (descontoInformado > 0 && !tipoDesconto) {
-        alert("Selecione o tipo de desconto.");
-        tipoDescontoInput.focus();
-        return;
-    }
-
-    if (
-        tipoDesconto === "porcentagem" &&
-        descontoInformado > 100
-    ) {
-        alert("O desconto percentual não pode ultrapassar 100%.");
-        valorDescontoInput.focus();
-        return;
-    }
-
-    const descontoAplicado = calcularDesconto(
-        subtotal,
-        tipoDesconto,
-        descontoInformado
-    );
-
-    const valorFinal = Math.max(0, subtotal - descontoAplicado);
 
     const data = document.getElementById("agendaData").value;
     const horario = document.getElementById("agendaHorario").value;
@@ -686,11 +691,45 @@ agendaForm.addEventListener("submit", function(event) {
     }
 
     const formaPagamento = formaPagamentoInput.value;
-    const bancoPagamento = bancoPagamentoInput
-        ? bancoPagamentoInput.value
-        : "";
-
+    const bancoPagamento = bancoPagamentoInput ? bancoPagamentoInput.value : "";
     const parcelas = Number(parcelasInput.value) || 1;
+
+    const profissional = profissionalInput.value.trim();
+    const diasComPet = Number(diasComPetInput.value);
+    const tipoDiaria = tipoDiariaInput.value;
+    const descricaoDiaria = descricaoDiariaInput.value.trim();
+    const tipoComissao = tipoComissaoInput.value;
+    const valorInformadoComissao = Number(valorComissaoInput.value) || 0;
+
+    if (!profissional) {
+        alert("Informe o profissional responsável.");
+        profissionalInput.focus();
+        return;
+    }
+
+    if (!Number.isInteger(diasComPet) || diasComPet < 1) {
+        alert("Informe uma quantidade válida de dias com o pet.");
+        diasComPetInput.focus();
+        return;
+    }
+
+    if (!tipoDiaria) {
+        alert("Selecione se a diária é comum ou especial.");
+        tipoDiariaInput.focus();
+        return;
+    }
+
+    if (tipoComissao && valorInformadoComissao < 0) {
+        alert("Informe um valor válido para a comissão.");
+        valorComissaoInput.focus();
+        return;
+    }
+
+    const comissaoCalculada = tipoComissao === "porcentagem"
+        ? valor * Math.min(valorInformadoComissao, 100) / 100
+        : tipoComissao === "fixo"
+            ? valorInformadoComissao
+            : 0;
 
     if (
         formaPagamento === "Cartão de crédito" &&
@@ -710,25 +749,33 @@ agendaForm.addEventListener("submit", function(event) {
         petId: pet.id,
         petNome: pet.nome,
 
-        servico: servicoSelect.value,
-        porte: porteSelect.value,
+        servico: Object.keys(servicosSelecionados).filter(chave => servicosSelecionados[chave].checked).join(", "),
+        servicos: Object.keys(servicosSelecionados).filter(chave => servicosSelecionados[chave].checked),
+        porte: porteSelecionado,
+        tipoPelo: tipoPeloSelect.value,
+
+        profissional,
+        funcionarioId: funcionarioSelect?.value || "",
+        funcionarioNome: funcionarioSelect?.selectedOptions?.[0]?.textContent || "",
+        diasComPet,
+        tipoDiaria,
+        descricaoDiaria,
+        tipoComissao,
+        valorComissao: valorInformadoComissao,
+        comissaoCalculada,
 
         data,
         horario,
-
-        // Dados financeiros
         subtotal,
-        descontoTipo: descontoInformado > 0 ? tipoDesconto : "",
-        descontoInformado: descontoInformado > 0 ? descontoInformado : 0,
+        tipoDesconto: tipoDescontoInput.value,
+        valorDesconto: Number(valorDescontoInput.value) || 0,
         descontoAplicado,
-
-        // O valor principal fica com o total final.
-        valor: valorFinal,
+        valor,
 
         formaPagamento: formaPagamento || "",
         bancoPagamento: bancoPagamento || "",
 
-        dataPagamento: formaPagamento && valorFinal > 0
+        dataPagamento: formaPagamento && valor > 0
             ? obterDataLocalHoje()
             : "",
 
@@ -751,10 +798,14 @@ agendaForm.addEventListener("submit", function(event) {
         return;
     }
 
+    if (!registrarComissaoFuncionario(novoAgendamento, "Banho", "agenda-banho")) {
+        // O agendamento permanece salvo; o aviso informa que o registro financeiro falhou.
+    }
+
     atualizarAgenda();
     agendaForm.reset();
 
-    atualizarOpcoesClassificacao();
+    atualizarValorAutomatico();
 
     petSelect.innerHTML =
         '<option value="">Selecione um pet</option>';
@@ -768,8 +819,14 @@ agendaForm.addEventListener("submit", function(event) {
 
 agendaForm.addEventListener("reset", function() {
     setTimeout(() => {
-        atualizarOpcoesClassificacao();
+        atualizarValorAutomatico();
         atualizarFormaPagamento();
+
+        porteSelecionado = "";
+        porteInfo.textContent = "Selecione um pet para identificar o porte.";
+        tipoComissaoInput.value = "";
+        valorComissaoInput.value = "";
+        valorComissaoInput.disabled = true;
 
         petSelect.innerHTML =
             '<option value="">Selecione um pet</option>';
@@ -805,17 +862,7 @@ function adicionarInformacao(container, titulo, valor) {
 function obterClassificacao(item) {
     let classificacao = item.porte;
 
-    if (item.servico === "pelo") {
-        const antigas = {
-            pequeno: "curto",
-            medio: "medio",
-            grande: "longo"
-        };
-
-        classificacao = antigas[item.porte] || item.porte;
-    }
-
-    return obterNomePorte(classificacao);
+    return obterNomePorte(classificacao) + (item.tipoPelo ? ` — pelo ${item.tipoPelo}` : "");
 }
 
 function criarCartao(item) {
@@ -881,22 +928,8 @@ function criarCartao(item) {
 
     adicionarInformacao(resumo, "Data", formatarData(item.data));
     adicionarInformacao(resumo, "Horário", item.horario);
-    adicionarInformacao(resumo, "Serviço", obterNomeServico(item.servico));
-    adicionarInformacao(
-        resumo,
-        "Subtotal",
-        formatarMoeda(obterSubtotalAgendamento(item))
-    );
-    adicionarInformacao(
-        resumo,
-        "Desconto",
-        obterDescricaoDesconto(item)
-    );
-    adicionarInformacao(
-        resumo,
-        "Valor final",
-        formatarMoeda(obterTotalAgendamento(item))
-    );
+    adicionarInformacao(resumo, "Serviços", Array.isArray(item.servicos) ? item.servicos.map(obterNomeServico).join(", ") : (item.servico || "-"));
+    adicionarInformacao(resumo, "Valor", formatarMoeda(item.valor));
 
     const detalhes = criarElemento("div", "banho-card-detalhes");
     detalhes.hidden = true;
@@ -904,19 +937,31 @@ function criarCartao(item) {
     const grade = criarElemento("div", "banho-info-grid");
 
     adicionarInformacao(grade, "Classificação", obterClassificacao(item));
-
+    adicionarInformacao(grade, "Profissional", item.profissional || "Não informado");
+    adicionarInformacao(grade, "Dias com o pet", item.diasComPet ? `${item.diasComPet} ${Number(item.diasComPet) === 1 ? "dia" : "dias"}` : "Não informado");
+    adicionarInformacao(grade, "Tipo de diária", item.tipoDiaria || "Não informado");
+    adicionarInformacao(grade, "Descrição da diária", item.descricaoDiaria || "Não informada");
+    adicionarInformacao(
+        grade,
+        "Comissão",
+        item.tipoComissao === "porcentagem"
+            ? `${Number(item.valorComissao) || 0}% (${formatarMoeda(item.comissaoCalculada)})`
+            : item.tipoComissao === "fixo"
+                ? formatarMoeda(item.comissaoCalculada)
+                : "Sem comissão"
+    );
+    adicionarInformacao(grade, "Subtotal", formatarMoeda(item.subtotal ?? item.valor));
+    if (Number(item.descontoAplicado) > 0) adicionarInformacao(grade, "Desconto", formatarMoeda(item.descontoAplicado));
     adicionarInformacao(
         grade,
         "Forma de pagamento",
         item.formaPagamento || "Ainda não foi pago"
     );
-
     adicionarInformacao(
         grade,
         "Banco do pagamento",
         item.bancoPagamento || "Não informado"
     );
-
     adicionarInformacao(
         grade,
         "Parcelas",
@@ -924,7 +969,6 @@ function criarCartao(item) {
             ? `${Number(item.parcelasPagamento) || 1}x`
             : "-"
     );
-
     adicionarInformacao(grade, "Status", item.status || "Agendado");
 
     detalhes.appendChild(grade);
@@ -996,10 +1040,6 @@ function atualizarAgenda() {
     if (!Array.isArray(agendamentos)) {
         agendamentos = [];
     }
-
-    pets = carregarDados(PET_KEY);
-
-    if (!Array.isArray(pets)) pets = [];
 
     const dataSelecionada = filtroData.value;
     const statusSelecionado = filtroStatus.value;
@@ -1143,6 +1183,11 @@ agendaCards.addEventListener("click", function(event) {
             return;
         }
 
+        const excluido = anteriores.find(item =>
+            String(item.id) === String(botaoExcluir.dataset.id)
+        );
+        if (excluido) excluirRegistroFuncionarioVinculado(excluido, "agenda-banho");
+
         atualizarAgenda();
         alert("Agendamento excluído com sucesso.");
     }
@@ -1164,9 +1209,12 @@ if (filtroBusca) {
 // ==============================
 
 window.addEventListener("storage", event => {
-    if ([CLIENT_KEY, PET_KEY, AGENDA_KEY].includes(event.key)) {
-        atualizarClientes();
+    if (event.key === AGENDA_KEY) {
         atualizarAgenda();
+    }
+
+    if (event.key === CHAVE_FUNCIONARIOS) {
+        atualizarSelectFuncionarios();
     }
 });
 
@@ -1174,10 +1222,42 @@ window.addEventListener("storage", event => {
 // INICIALIZAÇÃO
 // ==============================
 
-atualizarClientes();
+async function carregarTutoresEPetsDoSupabase() {
+    try {
+        const [resultadoClientes, resultadoPets] = await Promise.all([
+            supabase.from("clientes").select("*").order("id", { ascending: false }),
+            supabase.from("pets").select("*").order("id", { ascending: false })
+        ]);
+
+        if (resultadoClientes.error) throw resultadoClientes.error;
+        if (resultadoPets.error) throw resultadoPets.error;
+
+        clientes = (resultadoClientes.data || []).map(cliente => ({
+            id: cliente.id,
+            nome: cliente.nome
+        }));
+
+        pets = (resultadoPets.data || []).map(pet => ({
+            id: pet.id,
+            nome: pet.nome,
+            tutorId: pet.cliente_id,
+            porte: pet.porte,
+            foto: pet.foto_url
+        }));
+
+        atualizarClientes();
+        atualizarAgenda();
+
+    } catch (erro) {
+        console.error("Erro ao carregar tutores e pets do Supabase:", erro);
+        alert("Não foi possível carregar os tutores e pets. Verifique a conexão com o Supabase.");
+    }
+}
+
 carregarPrecos();
-atualizarOpcoesClassificacao();
+atualizarSelectFuncionarios();
 atualizarFormaPagamento();
 atualizarAgenda();
+carregarTutoresEPetsDoSupabase();
 
 console.log("Agenda de Banho iniciada com sucesso!");
