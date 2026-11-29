@@ -87,11 +87,57 @@ function prepararPet(pet) {
         dataVermifugo: pet.data_vermifugo,
         antipulgas: pet.antipulgas,
         dataAntipulgas: pet.data_antipulgas,
+        dataVacinaV10: pet.data_vacina_v10,
+        dataVacinaRaiva: pet.data_vacina_raiva,
+        dataVacinaGripe: pet.data_vacina_gripe,
+        dataVacinaGiardia: pet.data_vacina_giardia,
         veterinario: pet.veterinario,
         telefoneVeterinario: pet.telefone_veterinario,
         observacoes: pet.observacoes,
         foto: pet.foto_url
     };
+}
+
+// ==============================
+// DATAS E LEMBRETES DE ANIVERSÁRIO
+// ==============================
+
+function formatarData(data) {
+    if (!data) return "Não informado";
+    const partes = String(data).split("-");
+    if (partes.length !== 3) return data;
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
+function ehAniversarioHoje(dataNascimento) {
+    if (!dataNascimento) return false;
+    const partes = String(dataNascimento).split("-");
+    if (partes.length !== 3) return false;
+    const hoje = new Date();
+    const mesHoje = String(hoje.getMonth() + 1).padStart(2, "0");
+    const diaHoje = String(hoje.getDate()).padStart(2, "0");
+    return partes[1] === mesHoje && partes[2] === diaHoje;
+}
+
+function atualizarLembretesAniversario() {
+    const area = document.getElementById("petBirthdayReminders");
+    if (!area) return;
+    const aniversariantes = pets.map(prepararPet)
+        .filter(pet => ehAniversarioHoje(pet.nascimento));
+
+    if (aniversariantes.length === 0) {
+        area.hidden = true;
+        area.innerHTML = "";
+        return;
+    }
+
+    area.hidden = false;
+    area.innerHTML = "<h3>🎂 Aniversário de hoje!</h3>";
+    aniversariantes.forEach(pet => {
+        const linha = document.createElement("p");
+        linha.textContent = `Hoje é aniversário de ${pet.nome}!`;
+        area.appendChild(linha);
+    });
 }
 
 // ==============================
@@ -406,6 +452,12 @@ function criarCartaoPet(pet) {
         )
     );
 
+    if (ehAniversarioHoje(pet.nascimento)) {
+        informacoes.appendChild(
+            criarElemento("span", "pet-aniversario-destaque", "🎂 Aniversário hoje!")
+        );
+    }
+
     principal.append(areaFoto, informacoes);
     cabecalho.appendChild(principal);
 
@@ -417,7 +469,7 @@ function criarCartaoPet(pet) {
     adicionarInformacao(grade, "Nome", pet.nome);
     adicionarInformacao(grade, "Espécie", pet.especie);
     adicionarInformacao(grade, "Raça", pet.raca);
-    adicionarInformacao(grade, "Nascimento", pet.nascimento);
+    adicionarInformacao(grade, "Nascimento", formatarData(pet.nascimento));
     adicionarInformacao(grade, "Sexo", pet.sexo);
     adicionarInformacao(grade, "Porte", pet.porte);
     adicionarInformacao(grade, "Castrado", pet.castrado);
@@ -428,9 +480,13 @@ function criarCartaoPet(pet) {
     adicionarInformacao(gradeSaude, "Restrições alimentares", pet.alimentacao);
     adicionarInformacao(gradeSaude, "Problemas de saúde", pet.problemasSaude);
     adicionarInformacao(gradeSaude, "Vermífugo", pet.vermifugo);
-    adicionarInformacao(gradeSaude, "Data do vermífugo", pet.dataVermifugo);
+    adicionarInformacao(gradeSaude, "Data do vermífugo", formatarData(pet.dataVermifugo));
     adicionarInformacao(gradeSaude, "Antipulgas", pet.antipulgas);
-    adicionarInformacao(gradeSaude, "Data do antipulgas", pet.dataAntipulgas);
+    adicionarInformacao(gradeSaude, "Data do antipulgas", formatarData(pet.dataAntipulgas));
+    adicionarInformacao(gradeSaude, "Vacina V10", formatarData(pet.dataVacinaV10));
+    adicionarInformacao(gradeSaude, "Vacina Raiva", formatarData(pet.dataVacinaRaiva));
+    adicionarInformacao(gradeSaude, "Vacina contra gripe", formatarData(pet.dataVacinaGripe));
+    adicionarInformacao(gradeSaude, "Vacina contra giárdia", formatarData(pet.dataVacinaGiardia));
     adicionarInformacao(gradeSaude, "Veterinário", pet.veterinario);
     adicionarInformacao(gradeSaude, "Telefone do veterinário", pet.telefoneVeterinario);
 
@@ -503,12 +559,15 @@ function atualizarPets() {
         petCards.appendChild(
             criarElemento("p", "empty-table", "Nenhum pet cadastrado ainda.")
         );
+        atualizarLembretesAniversario();
         return;
     }
 
     pets.forEach(dado => {
         petCards.appendChild(criarCartaoPet(prepararPet(dado)));
     });
+
+    atualizarLembretesAniversario();
 }
 
 // ==============================
@@ -606,6 +665,10 @@ petForm.addEventListener("submit", async function(event) {
             data_vermifugo: document.getElementById("petDataVermifugo").value || null,
             antipulgas: document.getElementById("petAntipulgas").value || null,
             data_antipulgas: document.getElementById("petDataAntipulgas").value || null,
+            data_vacina_v10: document.getElementById("petDataVacinaV10").value || null,
+            data_vacina_raiva: document.getElementById("petDataVacinaRaiva").value || null,
+            data_vacina_gripe: document.getElementById("petDataVacinaGripe").value || null,
+            data_vacina_giardia: document.getElementById("petDataVacinaGiardia").value || null,
             veterinario: document.getElementById("petVeterinario").value.trim() || null,
             telefone_veterinario: document.getElementById("petTelefoneVeterinario").value.trim() || null,
             observacoes: document.getElementById("petObservacoes").value.trim() || null,

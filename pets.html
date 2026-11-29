@@ -73,6 +73,23 @@
             padding-bottom: 8px;
             margin: 12px 0 4px;
         }
+
+        .lembretes-aniversario {
+            margin: 18px 0;
+            padding: 16px 20px;
+            border: 1px solid #F4B65F;
+            border-left: 5px solid #EB9933;
+            border-radius: 12px;
+            background: #FFF0DA;
+            color: #754817;
+        }
+        .lembretes-aniversario h3 { margin: 0 0 8px; color: #9A5B18; }
+        .lembretes-aniversario p { margin: 5px 0; }
+        .pet-aniversario-destaque {
+            display: inline-block; margin-top: 8px; padding: 5px 9px;
+            border-radius: 20px; background: #FFF0DA; color: #9A5B18;
+            font-size: 0.85rem; font-weight: 700;
+        }
     </style>
 </head>
 
@@ -155,6 +172,8 @@
             <h2>Cadastro de pets 🐕</h2>
             <p>Registre os animais e vincule cada um ao seu tutor.</p>
         </section>
+
+        <section id="petBirthdayReminders" class="lembretes-aniversario" aria-live="polite" hidden></section>
 
         <!-- CADASTRO DE PET -->
 
@@ -338,6 +357,24 @@
                         <input type="date" id="petDataAntipulgas">
                     </div>
 
+
+                    <div class="form-group">
+                        <label for="petDataVacinaV10">Vacina V10 — data de aplicação</label>
+                        <input type="date" id="petDataVacinaV10">
+                    </div>
+                    <div class="form-group">
+                        <label for="petDataVacinaRaiva">Vacina Raiva — data de aplicação</label>
+                        <input type="date" id="petDataVacinaRaiva">
+                    </div>
+                    <div class="form-group">
+                        <label for="petDataVacinaGripe">Vacina contra gripe — data de aplicação</label>
+                        <input type="date" id="petDataVacinaGripe">
+                    </div>
+                    <div class="form-group">
+                        <label for="petDataVacinaGiardia">Vacina contra giárdia — data de aplicação</label>
+                        <input type="date" id="petDataVacinaGiardia">
+                    </div>
+
                     <div class="form-group">
                         <label for="petVeterinario">Veterinário responsável</label>
                         <input
@@ -418,7 +455,7 @@
 
 </div>
 
-<script type="module" src="js/pets.js?v=10"></script>
+<script type="module" src="js/pets.js?v=11"></script>
 <script src="js/app.js?v=9"></script>
 </body>
 </html>
