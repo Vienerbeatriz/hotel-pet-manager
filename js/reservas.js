@@ -382,10 +382,8 @@ function obterStatusPagamento(reserva) {
 // CARREGAMENTO DOS DADOS
 // ==============================
 
-function carregarDados() {
-    pets = lerDados(PET_KEY);
-    clientes = lerDados(CLIENT_KEY);
 
+async function carregarDados() {
     reservas = lerDados(RESERVATION_KEY).map(reserva => ({
         ...reserva,
         valorPago: Math.max(0, Number(reserva.valorPago) || 0),
@@ -397,21 +395,43 @@ function carregarDados() {
         )
     }));
 
-    carregarPets();
-    atualizarCards();
-}
+    try {
+        const { default: supabase } = await import("./supabase.js");
 
+        const [
+            { data: petsBanco, error: erroPets },
+            { data: clientesBanco, error: erroClientes }
+        ] = await Promise.all([
+            supabase.from("pets").select("*").order("id", { ascending: false }),
+            supabase.from("clientes").select("*").order("id", { ascending: false })
+        ]);
+
+        if (erroPets) throw erroPets;
+        if (erroClientes) throw erroClientes;
+
+        pets = (petsBanco || []).map(pet => ({
+            ...pet,
+            tutorId: pet.cliente_id,
+            foto: pet.foto_url
+        }));
+
+        clientes = clientesBanco || [];
+
+        carregarPets();
+        atualizarCards();
+
+    } catch (erro) {
+        console.error("Erro ao carregar pets e tutores:", erro);
+        alert("Não foi possível carregar os animais. Verifique sua conexão e tente novamente.");
+    }
+}
 function carregarPets() {
-    petSelect.innerHTML = `
-        <option value="">Selecione o animal</option>
-    `;
+    petSelect.innerHTML = `<option value="">Selecione o animal</option>`;
 
     pets.forEach(pet => {
         const option = document.createElement("option");
-
         option.value = pet.id;
         option.textContent = pet.nome;
-
         petSelect.appendChild(option);
     });
 }
@@ -423,7 +443,7 @@ function buscarTutor(pet) {
         String(cliente.id) === String(pet.tutorId)
     );
 }
-
+// PREENCHER TUTOR AO SELECIONAR PET
 petSelect.addEventListener("change", () => {
     const pet = pets.find(p =>
         String(p.id) === String(petSelect.value)
@@ -433,7 +453,6 @@ petSelect.addEventListener("change", () => {
 
     tutorInput.value = tutor ? tutor.nome : "";
 });
-
 // ==============================
 // CÁLCULO DE DIAS E TOTAL
 // ==============================
