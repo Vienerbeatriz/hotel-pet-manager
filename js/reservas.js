@@ -7,6 +7,7 @@ const HISTORICO_RESERVAS_KEY = "hotelPetHistoricoFinanceiroReservas";
 const form = document.getElementById("reservationForm");
 const petSelect = document.getElementById("reservaPet");
 const tutorInput = document.getElementById("reservaTutor");
+const tipoServicoInput = document.getElementById("tipoServico");
 const entradaInput = document.getElementById("dataEntrada");
 const saidaInput = document.getElementById("dataSaida");
 const duracaoInput = document.getElementById("duracaoReserva");
@@ -154,7 +155,6 @@ async function enviarNotificacaoNovaReserva(reserva) {
             return;
         }
 
-        // Caminho corrigido: reservas.js já está dentro da pasta js
         const { default: supabase } = await import("./supabase.js");
 
         const { error } = await supabase.functions.invoke(
@@ -382,10 +382,10 @@ function obterStatusPagamento(reserva) {
 // CARREGAMENTO DOS DADOS
 // ==============================
 
-
 async function carregarDados() {
     reservas = lerDados(RESERVATION_KEY).map(reserva => ({
         ...reserva,
+        tipoServico: reserva.tipoServico || "Hospedagem",
         valorPago: Math.max(0, Number(reserva.valorPago) || 0),
         formaPagamento: reserva.formaPagamento || "",
         bancoPagamento: reserva.bancoPagamento || "",
@@ -425,6 +425,7 @@ async function carregarDados() {
         alert("Não foi possível carregar os animais. Verifique sua conexão e tente novamente.");
     }
 }
+
 function carregarPets() {
     petSelect.innerHTML = `<option value="">Selecione o animal</option>`;
 
@@ -443,7 +444,9 @@ function buscarTutor(pet) {
         String(cliente.id) === String(pet.tutorId)
     );
 }
+
 // PREENCHER TUTOR AO SELECIONAR PET
+
 petSelect.addEventListener("change", () => {
     const pet = pets.find(p =>
         String(p.id) === String(petSelect.value)
@@ -453,6 +456,7 @@ petSelect.addEventListener("change", () => {
 
     tutorInput.value = tutor ? tutor.nome : "";
 });
+
 // ==============================
 // CÁLCULO DE DIAS E TOTAL
 // ==============================
@@ -582,6 +586,12 @@ function salvarNovaReserva(evento) {
     const valorDiaria = Number(valorInput.value);
     const valorPago = Number(valorPagoInput.value) || 0;
 
+    if (!tipoServicoInput.value) {
+        alert("Selecione o tipo de serviço.");
+        tipoServicoInput.focus();
+        return;
+    }
+
     if (!entrada || !saida || dias <= 0) {
         alert("A data de saída precisa ser posterior à data de entrada.");
         return;
@@ -692,6 +702,8 @@ function salvarNovaReserva(evento) {
         petNome: pet.nome,
         tutorNome: tutor.nome,
 
+        tipoServico: tipoServicoInput.value,
+
         entrada,
         saida,
         dias,
@@ -739,8 +751,6 @@ function salvarNovaReserva(evento) {
         return;
     }
 
-    // Notifica somente depois que a reserva foi salva
-    // Se o envio falhar, a reserva continua salva normalmente
     enviarNotificacaoNovaReserva(novaReserva);
 
     form.reset();
@@ -932,6 +942,12 @@ function criarCartaoReserva(reserva, hoje) {
     detalhes.hidden = true;
 
     const grade = criarElemento("div", "reservation-info-grid");
+
+    adicionarInformacao(
+        grade,
+        "Tipo de serviço",
+        reserva.tipoServico || "Hospedagem"
+    );
 
     adicionarInformacao(
         grade,

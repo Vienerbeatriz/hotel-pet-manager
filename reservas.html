@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -139,6 +140,17 @@
                             placeholder="Nome do tutor"
                             readonly
                         >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tipoServico">Tipo de serviço</label>
+                        <select id="tipoServico" required>
+                            <option value="Hospedagem">Hospedagem</option>
+                            <option value="Banho">Banho</option>
+                            <option value="Veterinário">Veterinário</option>
+                            <option value="Hospedagem + Banho">Hospedagem + Banho</option>
+                            <option value="Hospedagem + Veterinário">Hospedagem + Veterinário</option>
+                        </select>
                     </div>
 
                     <div class="form-group">
@@ -353,7 +365,7 @@
 
 </div>
 
-<script src="js/reservas.js?v=6"></script>
+<script src="js/reservas.js?v=7"></script>
 <script src="js/app.js?v=9"></script>
 
 </body>
