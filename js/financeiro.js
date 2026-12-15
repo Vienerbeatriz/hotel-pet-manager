@@ -1516,8 +1516,6 @@ const registroPetsSelecionadosTexto = document.getElementById("registroPetsSelec
 let petsSelecionadosRegistro = [];
 let petsSelecaoRegistroConfirmada = false;
 let petsDisponiveisFuncionarios = [];
-let petsFuncionariosCarregados = false;
-let carregandoPetsFuncionarios = null;
 
 const funcionariosCards = document.getElementById("funcionariosCards");
 
@@ -1530,9 +1528,6 @@ const registroFuncionario = document.getElementById("registroFuncionario");
 const registroData = document.getElementById("registroData");
 const registroSetor = document.getElementById("registroSetor");
 const registroValor = document.getElementById("registroValor");
-
-const registrosFuncionariosCards = document.getElementById("registrosFuncionariosCards");
-const totalComissoes = document.getElementById("totalComissoes");
 
 // ==============================
 // ABRIR E FECHAR FUNCIONÁRIOS
@@ -1570,7 +1565,6 @@ if (btnCreditosClientes && creditosClientesArea) {
         }
     });
 }
-
 
 // ==============================
 // GRÁFICO DE DESEMPENHO FINANCEIRO
@@ -1660,7 +1654,6 @@ function atualizarGraficoDesempenho() {
         `;
     }).join("");
 }
-
 
 // ==============================
 // ABRIR E FECHAR DESEMPENHO FINANCEIRO
@@ -1960,7 +1953,6 @@ if (registrosFuncionariosCards) {
             const petId = String(botaoRemoverPet.dataset.petId || "");
             if (!registroId || !petId) return;
 
-            // Recarrega a lista salva para evitar alterar uma cópia desatualizada.
             registrosFuncionarios = carregarLista(CHAVE_REGISTROS_FUNCIONARIOS);
             const indiceRegistro = registrosFuncionarios.findIndex(item => String(item.id) === registroId);
             if (indiceRegistro === -1) {
@@ -2005,70 +1997,77 @@ if (registrosFuncionariosCards) {
 // ATUALIZAR ÁREA DE FUNCIONÁRIOS
 // ==============================
 
-async function carregarPetsFuncionarios() {
-    if (!registroPets || petsFuncionariosCarregados) return;
-    if (carregandoPetsFuncionarios) return carregandoPetsFuncionarios;
+// CORREÇÃO:
+// Agora os pets são carregados diretamente do localStorage.
+// Não depende mais de uma consulta ao Supabase.
 
-    registroPets.innerHTML = '<option value="">Carregando pets...</option>';
-    registroPets.disabled = true;
+function carregarPetsFuncionarios() {
+    if (!registroPets) return;
 
-    carregandoPetsFuncionarios = (async () => {
-        try {
-            const { default: supabase } = await import("./supabase.js");
-            const { data, error } = await supabase
-                .from("pets")
-                .select("id, nome")
-                .order("id", { ascending: false });
-            if (error) throw error;
+    try {
+        petsDisponiveisFuncionarios = carregarLista(CHAVE_PETS).map(pet => ({
+            id: String(pet.id),
+            nome: pet.nome || "Pet sem nome"
+        }));
 
-            petsDisponiveisFuncionarios = (data || []).map(pet => ({
-                id: String(pet.id),
-                nome: pet.nome || "Pet sem nome"
-            }));
-            petsFuncionariosCarregados = true;
-            atualizarSelectPetsRegistro();
-            atualizarCartoesFuncionarios();
-            atualizarRegistrosFuncionarios();
-        } catch (erro) {
-            console.error("Erro ao carregar pets dos registros de trabalho:", erro);
-            registroPets.innerHTML = '<option value="">Não foi possível carregar os pets</option>';
-            registroPets.disabled = true;
-            if (btnAdicionarPetRegistro) btnAdicionarPetRegistro.disabled = true;
-        } finally {
-            carregandoPetsFuncionarios = null;
+        atualizarSelectPetsRegistro();
+        atualizarCartoesFuncionarios();
+        atualizarRegistrosFuncionarios();
+
+    } catch (erro) {
+        console.error("Erro ao carregar pets dos registros de trabalho:", erro);
+
+        registroPets.innerHTML = '<option value="">Não foi possível carregar os pets</option>';
+        registroPets.disabled = true;
+
+        if (btnAdicionarPetRegistro) {
+            btnAdicionarPetRegistro.disabled = true;
         }
-    })();
-    return carregandoPetsFuncionarios;
+    }
 }
 
 function atualizarSelectPetsRegistro() {
     if (!registroPets) return;
+
     if (petsDisponiveisFuncionarios.length === 0) {
         registroPets.innerHTML = '<option value="">Nenhum pet cadastrado</option>';
         registroPets.disabled = true;
-        if (btnAdicionarPetRegistro) btnAdicionarPetRegistro.disabled = true;
+
+        if (btnAdicionarPetRegistro) {
+            btnAdicionarPetRegistro.disabled = true;
+        }
+
         return;
     }
+
     registroPets.innerHTML = `
         <option value="">Selecione um animal</option>
         ${petsDisponiveisFuncionarios.map(pet => `
             <option value="${escaparHTML(pet.id)}">${escaparHTML(pet.nome)}</option>
         `).join("")}
     `;
+
     registroPets.disabled = false;
-    if (btnAdicionarPetRegistro) btnAdicionarPetRegistro.disabled = false;
+
+    if (btnAdicionarPetRegistro) {
+        btnAdicionarPetRegistro.disabled = false;
+    }
+
     atualizarResumoPetsRegistro();
 }
 
 function atualizarResumoPetsRegistro() {
     if (!registroPetsSelecionadosTexto) return;
+
     const nomes = petsSelecionadosRegistro.map(id => {
         const pet = petsDisponiveisFuncionarios.find(item => String(item.id) === String(id));
         return pet ? pet.nome : "Pet não encontrado";
     });
+
     registroPetsSelecionadosTexto.textContent = nomes.length
         ? `Selecionados: ${nomes.join(", ")}${petsSelecaoRegistroConfirmada ? " ✓" : " (confirme a seleção)"}`
         : "Nenhum animal selecionado";
+
     if (btnConfirmarPetsRegistro) {
         btnConfirmarPetsRegistro.disabled = nomes.length === 0 || petsSelecaoRegistroConfirmada;
         btnConfirmarPetsRegistro.textContent = petsSelecaoRegistroConfirmada
@@ -2080,13 +2079,16 @@ function atualizarResumoPetsRegistro() {
 if (btnAdicionarPetRegistro) {
     btnAdicionarPetRegistro.addEventListener("click", () => {
         const id = registroPets?.value;
+
         if (!id) {
             alert("Selecione um animal primeiro.");
             return;
         }
+
         if (!petsSelecionadosRegistro.includes(String(id))) {
             petsSelecionadosRegistro.push(String(id));
         }
+
         petsSelecaoRegistroConfirmada = false;
         atualizarResumoPetsRegistro();
         registroPets.value = "";
@@ -2099,15 +2101,17 @@ if (btnConfirmarPetsRegistro) {
             alert("Adicione pelo menos um animal.");
             return;
         }
+
         petsSelecaoRegistroConfirmada = true;
         atualizarResumoPetsRegistro();
     });
 }
 
 function atualizarFuncionarios() {
-    carregarPetsFuncionarios();
     funcionarios = carregarLista(CHAVE_FUNCIONARIOS);
     registrosFuncionarios = carregarLista(CHAVE_REGISTROS_FUNCIONARIOS);
+
+    carregarPetsFuncionarios();
 
     atualizarSelectFuncionarios();
     atualizarCartoesFuncionarios();
@@ -2249,6 +2253,7 @@ function atualizarRegistrosFuncionarios() {
                         ? registro.petsIds.map(petId => {
                             const pet = petsDisponiveisFuncionarios.find(item => String(item.id) === String(petId));
                             const nomePet = pet ? pet.nome : "Pet não encontrado";
+
                             return `<span style="display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid #ccc; border-radius:8px;">
                                 ${escaparHTML(nomePet)}
                                 <button type="button" class="btn-excluir btn-remover-pet-registro" data-acao="remover-pet-registro" data-registro-id="${escaparHTML(registro.id)}" data-pet-id="${escaparHTML(petId)}" style="padding:2px 6px;">Excluir animal</button>
@@ -2293,7 +2298,6 @@ function atualizarRegistrosFuncionarios() {
         </div>
     `).join("");
 }
-
 
 // ==============================
 // CRÉDITOS DE CLIENTES
@@ -2420,6 +2424,9 @@ function configurarFormulariosCreditos() {
     preencherPetsCredito(creditoAdicionarCliente, creditoAdicionarPet);
     preencherPetsCredito(creditoUtilizarCliente, creditoUtilizarPet);
 
+    if (formulariosCreditosConfigurados) return;
+    formulariosCreditosConfigurados = true;
+
     creditoAdicionarCliente?.addEventListener("change", () => {
         if (creditoAdicionarPet) creditoAdicionarPet.value = "";
         preencherPetsCredito(creditoAdicionarCliente, creditoAdicionarPet);
@@ -2439,9 +2446,6 @@ function configurarFormulariosCreditos() {
     if (creditoUtilizarData && !creditoUtilizarData.value) {
         creditoUtilizarData.value = hoje;
     }
-
-    if (formulariosCreditosConfigurados) return;
-    formulariosCreditosConfigurados = true;
 
     creditoAdicionarForm?.addEventListener("submit", event => {
         event.preventDefault();
