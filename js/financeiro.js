@@ -1516,7 +1516,8 @@ const registroPetsSelecionadosTexto = document.getElementById("registroPetsSelec
 let petsSelecionadosRegistro = [];
 let petsSelecaoRegistroConfirmada = false;
 let petsDisponiveisFuncionarios = [];
-
+let carregandoPetsFuncionarios = null;
+let petsFuncionariosCarregados = false;
 const funcionariosCards = document.getElementById("funcionariosCards");
 
 const tituloFormFuncionario = document.getElementById("tituloFormFuncionario");
@@ -2001,29 +2002,59 @@ if (registrosFuncionariosCards) {
 // Agora os pets são carregados diretamente do localStorage.
 // Não depende mais de uma consulta ao Supabase.
 
-function carregarPetsFuncionarios() {
+async function carregarPetsFuncionarios() {
     if (!registroPets) return;
 
-    try {
-        petsDisponiveisFuncionarios = carregarLista(CHAVE_PETS).map(pet => ({
-            id: String(pet.id),
-            nome: pet.nome || "Pet sem nome"
-        }));
-
-        atualizarSelectPetsRegistro();
-        atualizarCartoesFuncionarios();
-        atualizarRegistrosFuncionarios();
-
-    } catch (erro) {
-        console.error("Erro ao carregar pets dos registros de trabalho:", erro);
-
-        registroPets.innerHTML = '<option value="">Não foi possível carregar os pets</option>';
-        registroPets.disabled = true;
-
-        if (btnAdicionarPetRegistro) {
-            btnAdicionarPetRegistro.disabled = true;
-        }
+    if (carregandoPetsFuncionarios) {
+        return carregandoPetsFuncionarios;
     }
+
+    carregandoPetsFuncionarios = (async () => {
+        try {
+            registroPets.innerHTML = '<option value="">Carregando pets...</option>';
+            registroPets.disabled = true;
+
+            const clienteSupabase = window.supabase;
+
+if (!clienteSupabase) {
+    throw new Error("Conexão com Supabase não disponível.");
+}
+
+const { data, error } = await clienteSupabase
+    .from("pets")
+    .select("id, nome")
+    .order("id", { ascending: false });
+            if (error) throw error;
+
+            petsDisponiveisFuncionarios = (data || []).map(pet => ({
+                id: String(pet.id),
+                nome: pet.nome || "Pet sem nome"
+            }));
+
+            petsFuncionariosCarregados = true;
+
+            atualizarSelectPetsRegistro();
+            atualizarCartoesFuncionarios();
+            atualizarRegistrosFuncionarios();
+
+        } catch (erro) {
+            console.error("Erro ao carregar pets dos registros de trabalho:", erro);
+
+            registroPets.innerHTML =
+                '<option value="">Não foi possível carregar os pets</option>';
+
+            registroPets.disabled = true;
+
+            if (btnAdicionarPetRegistro) {
+                btnAdicionarPetRegistro.disabled = true;
+            }
+
+        } finally {
+            carregandoPetsFuncionarios = null;
+        }
+    })();
+
+    return carregandoPetsFuncionarios;
 }
 
 function atualizarSelectPetsRegistro() {

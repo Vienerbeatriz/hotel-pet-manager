@@ -794,7 +794,16 @@
     </main>
 </div>
 
-<script src="js/financeiro.js?v=10"></script>
+<script type="module">
+    import supabase from "./js/supabase.js";
+
+    window.supabase = supabase;
+
+    const scriptFinanceiro = document.createElement("script");
+    scriptFinanceiro.src = "js/financeiro.js?v=11";
+    document.body.appendChild(scriptFinanceiro);
+</script>
+
 <script src="js/app.js?v=9"></script>
 
 </body>
