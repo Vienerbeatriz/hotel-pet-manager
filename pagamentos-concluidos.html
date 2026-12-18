@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#EB9933">
+    <title>Pagamentos Concluídos | Petsitter</title>
+
+    <link rel="stylesheet" href="css/style.css?v=6">
+    <link rel="stylesheet" href="css/pagamentos-concluidos.css?v=1">
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo logo-petsitter">
+            <img src="img/logo-petsitter-transparente.png" alt="Petsitter">
+        </div>
+
+        <nav>
+            <a href="index.html">🏠 Painel inicial</a>
+            <a href="clientes.html">👥 Clientes</a>
+            <a href="pets.html">🐶 Pets</a>
+            <a href="reservas.html">📅 Reservas</a>
+            <a href="hospedagem.html">🛏️ Hospedagens</a>
+            <a href="agenda-banho.html">🛁 Agenda de Banho</a>
+            <a href="agenda-vet.html">🩺 Agenda Veterinária</a>
+            <a href="financeiro.html">💰 Financeiro</a>
+            <a href="pagamentos-concluidos.html" class="active">
+                💳 Pagamentos Concluídos
+            </a>
+            <a href="configuracoes.html">⚙️ Configurações</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="nomeHotelDinamico">Petsitter</span>
+            <small>Gestão inteligente</small>
+        </div>
+    </aside>
+
+    <div class="menu-fundo" id="menuFundo"></div>
+
+    <main class="main-content pagamentos-main">
+
+        <header class="topbar">
+            <button class="menu-toggle"
+                    id="abrirMenu"
+                    type="button"
+                    aria-label="Abrir menu">☰</button>
+
+            <div>
+                <h1>Pagamentos Concluídos</h1>
+                <p>Registre os valores recebidos e acompanhe o que ainda falta.</p>
+            </div>
+        </header>
+
+        <section class="welcome">
+            <div>
+                <h2>Controle de pagamentos 💳</h2>
+                <p>
+                    Cadastre os valores combinados, registre pagamentos
+                    parciais e mantenha o histórico de cada recebimento.
+                </p>
+            </div>
+        </section>
+
+        <section class="stats pagamentos-stats">
+            <div class="stat-card">
+                <span>💰</span>
+                <p>Total recebido</p>
+                <h2 id="pcTotalRecebido">R$ 0,00</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>⏳</span>
+                <p>Valor pendente</p>
+                <h2 id="pcTotalPendente">R$ 0,00</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>📋</span>
+                <p>Combinados cadastrados</p>
+                <h2 id="pcTotalCombinados">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>✅</span>
+                <p>Combinados quitados</p>
+                <h2 id="pcTotalQuitados">0</h2>
+            </div>
+        </section>
+
+        <section class="panel pc-form-panel">
+            <div class="list-header">
+                <div>
+                    <h3>➕ Registrar pagamento</h3>
+                    <p>Informe o combinado e registre os valores recebidos.</p>
+                </div>
+            </div>
+
+            <div id="pcAviso"
+                 class="pc-aviso"
+                 role="status"
+                 aria-live="polite"
+                 hidden></div>
+
+            <form id="pcForm">
+                <div class="pc-form-grid">
+
+                    <div class="form-group">
+                        <label for="pcPet">Animal</label>
+                        <select id="pcPet" required>
+                            <option value="">Carregando pets...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pcTutor">Cliente / tutor</label>
+                        <input id="pcTutor"
+                               type="text"
+                               readonly
+                               placeholder="Será preenchido pelo cadastro do pet">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pcDescricao">
+                            Descrição do serviço / hospedagem
+                        </label>
+                        <input id="pcDescricao"
+                               type="text"
+                               maxlength="120"
+                               placeholder="Ex.: Hospedagem de janeiro">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pcValorTotal">
+                            Valor total combinado (R$)
+                        </label>
+                        <input id="pcValorTotal"
+                               type="number"
+                               min="0.01"
+                               step="0.01"
+                               required
+                               placeholder="0,00">
+                        <small id="pcAjudaValor">
+                            Informe o valor total combinado.
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pcValorRecebido">
+                            Valor recebido neste pagamento (R$)
+                        </label>
+                        <input id="pcValorRecebido"
+                               type="text"
+                               inputmode="decimal"
+                               value="0"
+                               required>
+                        <small>Use 0 quando ainda não houve pagamento.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pcData">Data do recebimento</label>
+                        <input id="pcData" type="date">
+                        <small>Obrigatória quando houver valor recebido.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pcBanco">Banco / instituição utilizada</label>
+                        <input id="pcBanco"
+                               type="text"
+                               maxlength="80"
+                               placeholder="Ex.: Nubank, Itaú, Pix...">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="pcObservacao">Observações (opcional)</label>
+                        <textarea id="pcObservacao"
+                                  rows="2"
+                                  maxlength="500"
+                                  placeholder="Informações adicionais..."></textarea>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="reset"
+                            class="btn-secondary"
+                            id="pcLimpar">Limpar</button>
+
+                    <button type="submit"
+                            class="btn-primary"
+                            id="pcSalvar">Salvar registro</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel pc-list-panel">
+            <div class="list-header pc-list-header">
+                <div>
+                    <h3>🐾 Histórico por animal</h3>
+                    <p>
+                        Veja os combinados, os pagamentos recebidos
+                        e os valores restantes.
+                    </p>
+                </div>
+
+                <div class="pc-filtros">
+                    <input id="pcBusca"
+                           type="search"
+                           placeholder="Buscar pet ou tutor...">
+
+                    <select id="pcFiltroStatus"
+                            aria-label="Filtrar por situação">
+                        <option value="todos">Todas as situações</option>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Parcial">Parcial</option>
+                        <option value="Pago">Pago</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="pcLista" class="pc-lista">
+                <p class="empty-table">Carregando registros...</p>
+            </div>
+        </section>
+
+        <footer>
+            <span class="nomeHotelDinamico">Petsitter</span> © 2026
+        </footer>
+
+    </main>
+</div>
+
+<script src="js/app.js?v=9"></script>
+<script type="module" src="js/pagamentos-concluidos.js?v=2"></script>
+
+</body>
+</html>

@@ -1,3 +1,4 @@
+
 import supabase from "./supabase.js";
 
 const CLIENT_KEY = "hotelPetClientes";
@@ -5,8 +6,10 @@ const PET_KEY = "hotelPetAnimais";
 
 const AGENDA_KEY = "petsitterAgendaBanho";
 const PRECOS_KEY = "petsitterPrecosBanho";
+const FUNCOES_BANHO_KEY = "petsitterFuncoesBanho";
 const CHAVE_FUNCIONARIOS = "petsitterFuncionarios";
 const CHAVE_REGISTROS_FUNCIONARIOS = "petsitterRegistrosFuncionarios";
+
 const funcionarioSelect = document.getElementById("agendaFuncionario");
 
 const agendaForm = document.getElementById("agendaForm");
@@ -28,6 +31,13 @@ const tipoPeloSelect = document.getElementById("agendaTipoPelo");
 const valorInput = document.getElementById("agendaValor");
 const tipoDescontoInput = document.getElementById("agendaTipoDesconto");
 const valorDescontoInput = document.getElementById("agendaValorDesconto");
+
+const cadastroFuncoesForm = document.getElementById("cadastroFuncoesForm");
+const nomeFuncaoInput = document.getElementById("nomeFuncaoBanho");
+const precoFuncaoInput = document.getElementById("precoFuncaoBanho");
+const listaFuncoesBanho = document.getElementById("listaFuncoesBanho");
+const funcoesPersonalizadasAgendamento = document.getElementById("funcoesPersonalizadasAgendamento");
+
 const servicosSelecionados = {
     banho: document.getElementById("servicoBanho"),
     shampoo: document.getElementById("servicoShampoo"),
@@ -44,7 +54,6 @@ const avisoConfigPrecos = document.getElementById("avisoConfigPrecos");
 const filtroData = document.getElementById("filtroData");
 const filtroStatus = document.getElementById("filtroStatus");
 const filtroBusca = document.getElementById("filtroBusca");
-
 
 const formaPagamentoInput = document.getElementById("agendaFormaPagamento");
 const bancoPagamentoInput = document.getElementById("agendaBancoPagamento");
@@ -90,12 +99,40 @@ const camposPrecos = {
 };
 
 const precosPadrao = {
-    banho: { pequenoCurto: 55, pequenoLongo: 65, medioCurto: 75, medioLongo: 85, grandeCurto: 95, grandeLongo: 105, shampoo: 10 },
-    hidratacao: { pequeno: 15, medio: 25, grande: 35 },
-    tosa: { pequeno: 20, medio: 30, grande: 40 },
-    corteTesoura: { pequeno: 0, medio: 0, grande: 0 },
-    corteMaquina: { pequeno: 0, medio: 0, grande: 0 },
-    desembolo: { pequeno: 15, medio: 25, grande: 35 },
+    banho: {
+        pequenoCurto: 55,
+        pequenoLongo: 65,
+        medioCurto: 75,
+        medioLongo: 85,
+        grandeCurto: 95,
+        grandeLongo: 105,
+        shampoo: 10
+    },
+    hidratacao: {
+        pequeno: 15,
+        medio: 25,
+        grande: 35
+    },
+    tosa: {
+        pequeno: 20,
+        medio: 30,
+        grande: 40
+    },
+    corteTesoura: {
+        pequeno: 0,
+        medio: 0,
+        grande: 0
+    },
+    corteMaquina: {
+        pequeno: 0,
+        medio: 0,
+        grande: 0
+    },
+    desembolo: {
+        pequeno: 15,
+        medio: 25,
+        grande: 35
+    },
     transporte: { taxa: 10 }
 };
 
@@ -192,9 +229,12 @@ let pets = [];
 let agendamentos = carregarDados(AGENDA_KEY);
 let precos = carregarDados(PRECOS_KEY, precosPadrao);
 
+let funcoesBanho = carregarDados(FUNCOES_BANHO_KEY, []);
+
 if (!Array.isArray(clientes)) clientes = [];
 if (!Array.isArray(pets)) pets = [];
 if (!Array.isArray(agendamentos)) agendamentos = [];
+if (!Array.isArray(funcoesBanho)) funcoesBanho = [];
 
 function salvarAgendamentos() {
     try {
@@ -218,6 +258,20 @@ function salvarPrecosStorage() {
     }
 }
 
+function salvarFuncoesBanho() {
+    try {
+        localStorage.setItem(
+            FUNCOES_BANHO_KEY,
+            JSON.stringify(funcoesBanho)
+        );
+        return true;
+    } catch (erro) {
+        console.error("Erro ao salvar funções:", erro);
+        alert("Não foi possível salvar as funções cadastradas.");
+        return false;
+    }
+}
+
 function carregarFuncionariosAgenda() {
     try {
         const dados = JSON.parse(localStorage.getItem(CHAVE_FUNCIONARIOS));
@@ -233,7 +287,8 @@ function atualizarSelectFuncionarios() {
     const selecionado = funcionarioSelect.value;
     const funcionarios = carregarFuncionariosAgenda();
 
-    funcionarioSelect.innerHTML = '<option value="">Selecione um funcionário (opcional)</option>';
+    funcionarioSelect.innerHTML =
+        '<option value="">Selecione um funcionário (opcional)</option>';
 
     funcionarios.forEach(funcionario => {
         const opcao = document.createElement("option");
@@ -249,11 +304,17 @@ function atualizarSelectFuncionarios() {
 
 function registrarComissaoFuncionario(item, setor, origemTipo) {
     const funcionarioId = item.funcionarioId;
-    if (funcionarioId === undefined || funcionarioId === null || funcionarioId === "") {
+
+    if (
+        funcionarioId === undefined ||
+        funcionarioId === null ||
+        funcionarioId === ""
+    ) {
         return true;
     }
 
     const funcionarios = carregarFuncionariosAgenda();
+
     const funcionario = funcionarios.find(
         registro => String(registro.id) === String(funcionarioId)
     );
@@ -264,15 +325,23 @@ function registrarComissaoFuncionario(item, setor, origemTipo) {
     }
 
     let registros = [];
+
     try {
-        const salvos = JSON.parse(localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS));
+        const salvos = JSON.parse(
+            localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS)
+        );
+
         registros = Array.isArray(salvos) ? salvos : [];
     } catch {
         registros = [];
     }
 
     const valorServico = Math.max(0, Number(item.valor) || 0);
-    const porcentagem = Math.min(100, Math.max(0, Number(funcionario.comissao) || 0));
+    const porcentagem = Math.min(
+        100,
+        Math.max(0, Number(funcionario.comissao) || 0)
+    );
+
     const valorComissao = valorServico * (porcentagem / 100);
     const idRegistro = `${origemTipo}-${item.id}`;
 
@@ -289,11 +358,17 @@ function registrarComissaoFuncionario(item, setor, origemTipo) {
         origemId: String(item.id)
     };
 
-    registros = registros.filter(registro => String(registro.id) !== idRegistro);
+    registros = registros.filter(
+        registro => String(registro.id) !== idRegistro
+    );
+
     registros.push(novoRegistro);
 
     try {
-        localStorage.setItem(CHAVE_REGISTROS_FUNCIONARIOS, JSON.stringify(registros));
+        localStorage.setItem(
+            CHAVE_REGISTROS_FUNCIONARIOS,
+            JSON.stringify(registros)
+        );
         return true;
     } catch (erro) {
         console.error("Erro ao registrar comissão do funcionário:", erro);
@@ -304,19 +379,28 @@ function registrarComissaoFuncionario(item, setor, origemTipo) {
 
 function excluirRegistroFuncionarioVinculado(item, origemTipo) {
     let registros = [];
+
     try {
-        const salvos = JSON.parse(localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS));
+        const salvos = JSON.parse(
+            localStorage.getItem(CHAVE_REGISTROS_FUNCIONARIOS)
+        );
+
         registros = Array.isArray(salvos) ? salvos : [];
     } catch {
         return;
     }
 
     registros = registros.filter(registro =>
-        !(registro.origemTipo === origemTipo &&
-          String(registro.origemId) === String(item.id))
+        !(
+            registro.origemTipo === origemTipo &&
+            String(registro.origemId) === String(item.id)
+        )
     );
 
-    localStorage.setItem(CHAVE_REGISTROS_FUNCIONARIOS, JSON.stringify(registros));
+    localStorage.setItem(
+        CHAVE_REGISTROS_FUNCIONARIOS,
+        JSON.stringify(registros)
+    );
 }
 
 // ==============================
@@ -334,10 +418,12 @@ function formatarData(data) {
     if (!data) return "-";
 
     const partes = data.split("-");
+
     if (partes.length !== 3) return data;
 
     return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
+
 function obterDataLocalHoje() {
     const hoje = new Date();
 
@@ -347,6 +433,7 @@ function obterDataLocalHoje() {
         String(hoje.getDate()).padStart(2, "0")
     ].join("-");
 }
+
 function obterNomeServico(servico) {
     const nomes = {
         banho: "Banho",
@@ -360,8 +447,12 @@ function obterNomeServico(servico) {
     };
 
     if (servico && String(servico).includes(",")) {
-        return String(servico).split(",").map(item => nomes[item.trim()] || item.trim()).join(", ");
+        return String(servico)
+            .split(",")
+            .map(item => nomes[item.trim()] || item.trim())
+            .join(", ");
     }
+
     return nomes[servico] || servico || "-";
 }
 
@@ -396,6 +487,209 @@ function normalizarTexto(texto) {
 }
 
 // ==============================
+// CADASTRO DE FUNÇÕES PERSONALIZADAS
+// ==============================
+
+function obterFuncoesSelecionadas() {
+    if (!funcoesPersonalizadasAgendamento) return [];
+
+    const selecionadas = [
+        ...funcoesPersonalizadasAgendamento.querySelectorAll(
+            'input[type="checkbox"]:checked'
+        )
+    ];
+
+    return selecionadas.map(campo => {
+        const funcao = funcoesBanho.find(
+            item => String(item.id) === String(campo.dataset.funcaoId)
+        );
+
+        if (!funcao) return null;
+
+        return {
+            id: funcao.id,
+            nome: funcao.nome,
+            preco: Number(funcao.preco) || 0
+        };
+    }).filter(Boolean);
+}
+
+function renderizarFuncoesBanho() {
+    if (!listaFuncoesBanho || !funcoesPersonalizadasAgendamento) return;
+
+    // Guarda as funções que estavam selecionadas antes de atualizar a lista.
+    const selecionadasAntes = obterFuncoesSelecionadas().map(
+        funcao => String(funcao.id)
+    );
+
+    listaFuncoesBanho.innerHTML = "";
+    funcoesPersonalizadasAgendamento.innerHTML = "";
+
+    if (funcoesBanho.length === 0) {
+        const vazio = criarElemento(
+            "p",
+            "funcoes-vazio",
+            "Nenhuma função cadastrada ainda."
+        );
+
+        const vazioAgendamento = criarElemento(
+            "span",
+            "funcoes-vazio",
+            "Nenhuma função personalizada disponível."
+        );
+
+        listaFuncoesBanho.appendChild(vazio);
+        funcoesPersonalizadasAgendamento.appendChild(vazioAgendamento);
+
+        return;
+    }
+
+    funcoesBanho.forEach(funcao => {
+        // Item da lista de cadastro.
+        const item = criarElemento("div", "funcao-item");
+        const informacoes = criarElemento("div", "funcao-item-info");
+
+        informacoes.append(
+            criarElemento("strong", "", funcao.nome),
+            criarElemento("span", "", formatarMoeda(funcao.preco))
+        );
+
+        const botaoExcluir = criarElemento(
+            "button",
+            "btn-excluir-funcao",
+            "Excluir"
+        );
+
+        botaoExcluir.type = "button";
+        botaoExcluir.dataset.excluirFuncaoId = String(funcao.id);
+
+        item.append(informacoes, botaoExcluir);
+        listaFuncoesBanho.appendChild(item);
+
+        // Opção para selecionar no formulário de agendamento.
+        const opcao = criarElemento("label", "funcao-opcao");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.dataset.funcaoId = String(funcao.id);
+        checkbox.name = "funcoesPersonalizadas";
+
+        checkbox.checked = selecionadasAntes.includes(String(funcao.id));
+
+        checkbox.addEventListener("change", atualizarValorAutomatico);
+
+        const nome = criarElemento(
+            "span",
+            "funcao-opcao-nome",
+            funcao.nome
+        );
+
+        const preco = criarElemento(
+            "span",
+            "funcao-opcao-preco",
+            formatarMoeda(funcao.preco)
+        );
+
+        opcao.append(checkbox, nome, preco);
+
+        funcoesPersonalizadasAgendamento.appendChild(opcao);
+    });
+}
+
+// Cadastrar nova função.
+cadastroFuncoesForm?.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const nome = nomeFuncaoInput.value.trim();
+    const preco = Number(precoFuncaoInput.value);
+
+    if (!nome) {
+        alert("Informe o nome da função.");
+        nomeFuncaoInput.focus();
+        return;
+    }
+
+    if (
+        precoFuncaoInput.value.trim() === "" ||
+        !Number.isFinite(preco) ||
+        preco < 0
+    ) {
+        alert("Informe um preço válido, igual ou maior que zero.");
+        precoFuncaoInput.focus();
+        return;
+    }
+
+    const nomeDuplicado = funcoesBanho.some(
+        funcao => normalizarTexto(funcao.nome) === normalizarTexto(nome)
+    );
+
+    if (nomeDuplicado) {
+        alert("Já existe uma função cadastrada com esse nome.");
+        nomeFuncaoInput.focus();
+        return;
+    }
+
+    const novaFuncao = {
+        id: window.crypto?.randomUUID
+            ? window.crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        nome,
+        preco
+    };
+
+    funcoesBanho.push(novaFuncao);
+
+    if (!salvarFuncoesBanho()) {
+        funcoesBanho.pop();
+        return;
+    }
+
+    renderizarFuncoesBanho();
+    atualizarValorAutomatico();
+
+    cadastroFuncoesForm.reset();
+
+    alert("Função cadastrada com sucesso!");
+});
+
+// Excluir função cadastrada.
+listaFuncoesBanho?.addEventListener("click", event => {
+    const botao = event.target.closest("[data-excluir-funcao-id]");
+
+    if (!botao) return;
+
+    const id = botao.dataset.excluirFuncaoId;
+
+    const funcao = funcoesBanho.find(
+        item => String(item.id) === String(id)
+    );
+
+    if (!funcao) return;
+
+    const confirmar = confirm(
+        `Deseja realmente excluir a função "${funcao.nome}"?`
+    );
+
+    if (!confirmar) return;
+
+    const anteriores = funcoesBanho;
+
+    funcoesBanho = funcoesBanho.filter(
+        item => String(item.id) !== String(id)
+    );
+
+    if (!salvarFuncoesBanho()) {
+        funcoesBanho = anteriores;
+        return;
+    }
+
+    renderizarFuncoesBanho();
+    atualizarValorAutomatico();
+
+    alert("Função excluída com sucesso.");
+});
+
+// ==============================
 // CLIENTES E PETS
 // ==============================
 
@@ -405,12 +699,15 @@ function atualizarClientes() {
     const inicial = document.createElement("option");
     inicial.value = "";
     inicial.textContent = "Selecione um tutor";
+
     tutorSelect.appendChild(inicial);
 
     clientes.forEach(cliente => {
         const opcao = document.createElement("option");
+
         opcao.value = String(cliente.id);
         opcao.textContent = cliente.nome;
+
         tutorSelect.appendChild(opcao);
     });
 }
@@ -423,6 +720,7 @@ function atualizarPetsDoTutor() {
     const inicial = document.createElement("option");
     inicial.value = "";
     inicial.textContent = "Selecione um pet";
+
     petSelect.appendChild(inicial);
 
     const petsDoTutor = pets.filter(
@@ -431,8 +729,10 @@ function atualizarPetsDoTutor() {
 
     petsDoTutor.forEach(pet => {
         const opcao = document.createElement("option");
+
         opcao.value = String(pet.id);
         opcao.textContent = pet.nome;
+
         petSelect.appendChild(opcao);
     });
 
@@ -444,6 +744,7 @@ function atualizarPetsDoTutor() {
 
     porteSelecionado = "";
     porteInfo.textContent = "Selecione um pet para identificar o porte.";
+
     atualizarValorAutomatico();
 }
 
@@ -455,6 +756,7 @@ petSelect.addEventListener("change", () => {
     );
 
     const porteNormalizado = normalizarPorte(pet?.porte);
+
     const mapaPorte = {
         pequeno: "pequeno",
         medio: "medio",
@@ -476,6 +778,7 @@ petSelect.addEventListener("change", () => {
 
 function carregarPrecos() {
     const salvos = carregarDados(PRECOS_KEY, precosPadrao) || {};
+
     precos = {};
 
     for (const servico in precosPadrao) {
@@ -486,9 +789,16 @@ function carregarPrecos() {
     }
 
     // Migra os preços antigos para a nova tabela sem apagar os dados anteriores.
-    if (salvos.banho && salvos.banho.pequeno !== undefined && salvos.banho.pequenoCurto === undefined) {
-        precos.banho.pequenoCurto = Number(salvos.banho.pequeno) || precosPadrao.banho.pequenoCurto;
+    if (
+        salvos.banho &&
+        salvos.banho.pequeno !== undefined &&
+        salvos.banho.pequenoCurto === undefined
+    ) {
+        precos.banho.pequenoCurto =
+            Number(salvos.banho.pequeno) ||
+            precosPadrao.banho.pequenoCurto;
     }
+
     if (salvos.pelo && salvos.pelo.curto !== undefined) {
         // Os valores antigos de tipo de pelo não são aplicados automaticamente
         // aos novos preços por porte, para evitar alterar os valores definidos.
@@ -496,92 +806,176 @@ function carregarPrecos() {
 
     for (const servico in camposPrecos) {
         for (const chave in camposPrecos[servico]) {
-            const campo = document.getElementById(camposPrecos[servico][chave]);
-            if (campo) campo.value = Number(precos[servico][chave] ?? 0);
+            const campo = document.getElementById(
+                camposPrecos[servico][chave]
+            );
+
+            if (campo) {
+                campo.value = Number(precos[servico][chave] ?? 0);
+            }
         }
     }
+
     atualizarAvisoPrecos();
     atualizarValorAutomatico();
 }
 
 function atualizarAvisoPrecos() {
     if (!avisoConfigPrecos) return;
+
     avisoConfigPrecos.style.display = "none";
 }
 
 for (const servico in camposPrecos) {
     for (const chave in camposPrecos[servico]) {
-        const campo = document.getElementById(camposPrecos[servico][chave]);
+        const campo = document.getElementById(
+            camposPrecos[servico][chave]
+        );
+
         campo?.addEventListener("input", atualizarAvisoPrecos);
     }
 }
 
 document.getElementById("salvarPrecos").addEventListener("click", function() {
     const novosPrecos = {};
+
     for (const servico in camposPrecos) {
         novosPrecos[servico] = {};
+
         for (const chave in camposPrecos[servico]) {
-            const campo = document.getElementById(camposPrecos[servico][chave]);
+            const campo = document.getElementById(
+                camposPrecos[servico][chave]
+            );
+
             const valor = Number(campo.value);
-            if (campo.value.trim() === "" || !Number.isFinite(valor) || valor < 0) {
+
+            if (
+                campo.value.trim() === "" ||
+                !Number.isFinite(valor) ||
+                valor < 0
+            ) {
                 alert("Preencha todos os preços com valores iguais ou maiores que zero.");
                 campo.focus();
                 return;
             }
+
             novosPrecos[servico][chave] = valor;
         }
     }
+
     const anteriores = precos;
     precos = novosPrecos;
+
     if (!salvarPrecosStorage()) {
         precos = anteriores;
         return;
     }
+
     atualizarValorAutomatico();
+
     alert("Tabela de preços atualizada com sucesso! 🧡");
 });
 
 function obterValorBrutoServicos() {
     const porte = porteSelecionado;
     const pelo = tipoPeloSelect.value;
-    if (!porte) return 0;
+
+    const possuiServicosFixos = Object.values(
+        servicosSelecionados
+    ).some(campo => campo.checked);
 
     let total = 0;
+
+    if (possuiServicosFixos && !porte) {
+        return 0;
+    }
+
     if (servicosSelecionados.banho.checked) {
         if (!pelo) return null;
-        total += Number(precos.banho[porte + (pelo === "curto" ? "Curto" : "Longo")] || 0);
+
+        total += Number(
+            precos.banho[
+                porte + (pelo === "curto" ? "Curto" : "Longo")
+            ] || 0
+        );
     }
-    if (servicosSelecionados.shampoo.checked) total += Number(precos.banho.shampoo || 0);
-    if (servicosSelecionados.hidratacao.checked) total += Number(precos.hidratacao[porte] || 0);
-    if (servicosSelecionados.tosa.checked) total += Number(precos.tosa[porte] || 0);
-    if (servicosSelecionados.corteTesoura.checked) total += Number(precos.corteTesoura[porte] || 0);
-    if (servicosSelecionados.corteMaquina.checked) total += Number(precos.corteMaquina[porte] || 0);
-    if (servicosSelecionados.desembolo.checked) total += Number(precos.desembolo[porte] || 0);
-    if (servicosSelecionados.transporte.checked) total += Number(precos.transporte.taxa || 0);
+
+    if (servicosSelecionados.shampoo.checked) {
+        total += Number(precos.banho.shampoo || 0);
+    }
+
+    if (servicosSelecionados.hidratacao.checked) {
+        total += Number(precos.hidratacao[porte] || 0);
+    }
+
+    if (servicosSelecionados.tosa.checked) {
+        total += Number(precos.tosa[porte] || 0);
+    }
+
+    if (servicosSelecionados.corteTesoura.checked) {
+        total += Number(precos.corteTesoura[porte] || 0);
+    }
+
+    if (servicosSelecionados.corteMaquina.checked) {
+        total += Number(precos.corteMaquina[porte] || 0);
+    }
+
+    if (servicosSelecionados.desembolo.checked) {
+        total += Number(precos.desembolo[porte] || 0);
+    }
+
+    if (servicosSelecionados.transporte.checked) {
+        total += Number(precos.transporte.taxa || 0);
+    }
+
+    // Soma as funções personalizadas selecionadas.
+    const funcoesSelecionadas = obterFuncoesSelecionadas();
+
+    funcoesSelecionadas.forEach(funcao => {
+        total += Number(funcao.preco) || 0;
+    });
 
     return total;
 }
 
 function calcularDesconto(subtotal) {
     const tipo = tipoDescontoInput.value;
-    const informado = Math.max(0, Number(valorDescontoInput.value) || 0);
+    const informado = Math.max(
+        0,
+        Number(valorDescontoInput.value) || 0
+    );
+
     if (!tipo || !informado) return 0;
-    const desconto = tipo === "porcentagem" ? subtotal * Math.min(informado, 100) / 100 : informado;
+
+    const desconto = tipo === "porcentagem"
+        ? subtotal * Math.min(informado, 100) / 100
+        : informado;
+
     return Math.min(subtotal, desconto);
 }
 
 function atualizarValorAutomatico() {
     if (!valorInput) return;
+
     const subtotal = obterValorBrutoServicos();
+
     if (subtotal === null) {
         valorInput.value = "";
         return;
     }
+
     const desconto = calcularDesconto(subtotal);
-    valorInput.value = Math.max(0, subtotal - desconto).toFixed(2);
+
+    valorInput.value = Math.max(
+        0,
+        subtotal - desconto
+    ).toFixed(2);
 }
 
-Object.values(servicosSelecionados).forEach(campo => campo.addEventListener("change", atualizarValorAutomatico));
+Object.values(servicosSelecionados).forEach(campo => {
+    campo.addEventListener("change", atualizarValorAutomatico);
+});
+
 tipoPeloSelect.addEventListener("change", atualizarValorAutomatico);
 tipoDescontoInput.addEventListener("change", atualizarValorAutomatico);
 valorDescontoInput.addEventListener("input", atualizarValorAutomatico);
@@ -624,6 +1018,7 @@ funcionarioSelect?.addEventListener("change", () => {
 
 tipoComissaoInput.addEventListener("change", () => {
     const possuiComissao = Boolean(tipoComissaoInput.value);
+
     valorComissaoInput.disabled = !possuiComissao;
 
     if (!possuiComissao) {
@@ -659,17 +1054,30 @@ agendaForm.addEventListener("submit", function(event) {
         return;
     }
 
-    const algumServico = Object.values(servicosSelecionados).some(campo => campo.checked);
+    const funcoesPersonalizadasSelecionadas =
+        obterFuncoesSelecionadas();
+
+    const algumServico =
+        Object.values(servicosSelecionados).some(
+            campo => campo.checked
+        ) ||
+        funcoesPersonalizadasSelecionadas.length > 0;
+
     if (!algumServico || !porteSelecionado) {
         alert("O pet precisa ter o porte informado no cadastro e pelo menos um serviço selecionado.");
         return;
     }
-    if (servicosSelecionados.banho.checked && !tipoPeloSelect.value) {
+
+    if (
+        servicosSelecionados.banho.checked &&
+        !tipoPeloSelect.value
+    ) {
         alert("Selecione o tipo de pelo para calcular o banho.");
         return;
     }
 
     const subtotal = obterValorBrutoServicos();
+
     const descontoAplicado = calcularDesconto(subtotal);
     const valor = Math.max(0, subtotal - descontoAplicado);
 
@@ -691,7 +1099,10 @@ agendaForm.addEventListener("submit", function(event) {
     }
 
     const formaPagamento = formaPagamentoInput.value;
-    const bancoPagamento = bancoPagamentoInput ? bancoPagamentoInput.value : "";
+    const bancoPagamento = bancoPagamentoInput
+        ? bancoPagamentoInput.value
+        : "";
+
     const parcelas = Number(parcelasInput.value) || 1;
 
     const profissional = profissionalInput.value.trim();
@@ -699,7 +1110,9 @@ agendaForm.addEventListener("submit", function(event) {
     const tipoDiaria = tipoDiariaInput.value;
     const descricaoDiaria = descricaoDiariaInput.value.trim();
     const tipoComissao = tipoComissaoInput.value;
-    const valorInformadoComissao = Number(valorComissaoInput.value) || 0;
+
+    const valorInformadoComissao =
+        Number(valorComissaoInput.value) || 0;
 
     if (!profissional) {
         alert("Informe o profissional responsável.");
@@ -749,14 +1162,29 @@ agendaForm.addEventListener("submit", function(event) {
         petId: pet.id,
         petNome: pet.nome,
 
-        servico: Object.keys(servicosSelecionados).filter(chave => servicosSelecionados[chave].checked).join(", "),
-        servicos: Object.keys(servicosSelecionados).filter(chave => servicosSelecionados[chave].checked),
+        servico: Object.keys(servicosSelecionados)
+            .filter(chave => servicosSelecionados[chave].checked)
+            .join(", "),
+
+        servicos: Object.keys(servicosSelecionados)
+            .filter(chave => servicosSelecionados[chave].checked),
+
+        // Salva uma cópia dos dados das funções no próprio agendamento.
+        // Assim, excluir uma função do cadastro não altera atendimentos antigos.
+        funcoesPersonalizadas: funcoesPersonalizadasSelecionadas.map(funcao => ({
+            id: funcao.id,
+            nome: funcao.nome,
+            preco: Number(funcao.preco)
+        })),
+
         porte: porteSelecionado,
         tipoPelo: tipoPeloSelect.value,
 
         profissional,
         funcionarioId: funcionarioSelect?.value || "",
-        funcionarioNome: funcionarioSelect?.selectedOptions?.[0]?.textContent || "",
+        funcionarioNome:
+            funcionarioSelect?.selectedOptions?.[0]?.textContent || "",
+
         diasComPet,
         tipoDiaria,
         descricaoDiaria,
@@ -798,7 +1226,11 @@ agendaForm.addEventListener("submit", function(event) {
         return;
     }
 
-    if (!registrarComissaoFuncionario(novoAgendamento, "Banho", "agenda-banho")) {
+    if (!registrarComissaoFuncionario(
+        novoAgendamento,
+        "Banho",
+        "agenda-banho"
+    )) {
         // O agendamento permanece salvo; o aviso informa que o registro financeiro falhou.
     }
 
@@ -823,7 +1255,10 @@ agendaForm.addEventListener("reset", function() {
         atualizarFormaPagamento();
 
         porteSelecionado = "";
-        porteInfo.textContent = "Selecione um pet para identificar o porte.";
+
+        porteInfo.textContent =
+            "Selecione um pet para identificar o porte.";
+
         tipoComissaoInput.value = "";
         valorComissaoInput.value = "";
         valorComissaoInput.disabled = true;
@@ -860,9 +1295,10 @@ function adicionarInformacao(container, titulo, valor) {
 }
 
 function obterClassificacao(item) {
-    let classificacao = item.porte;
+    const classificacao = item.porte;
 
-    return obterNomePorte(classificacao) + (item.tipoPelo ? ` — pelo ${item.tipoPelo}` : "");
+    return obterNomePorte(classificacao) +
+        (item.tipoPelo ? ` — pelo ${item.tipoPelo}` : "");
 }
 
 function criarCartao(item) {
@@ -883,11 +1319,14 @@ function criarCartao(item) {
 
         foto.classList.add("pet-foto-ampliavel");
         foto.tabIndex = 0;
+
         foto.setAttribute("role", "button");
+
         foto.setAttribute(
             "aria-label",
             `Ampliar foto de ${item.petNome || "pet"}`
         );
+
         foto.title = "Clique para ampliar a foto";
     } else {
         foto.src = "img/logo-petsitter-transparente.png";
@@ -896,16 +1335,28 @@ function criarCartao(item) {
     foto.onerror = () => {
         foto.onerror = null;
         foto.src = "img/logo-petsitter-transparente.png";
+
         foto.classList.remove("pet-foto-ampliavel");
         foto.removeAttribute("role");
         foto.removeAttribute("tabindex");
     };
 
-    const identificacao = criarElemento("div", "banho-card-identificacao");
+    const identificacao = criarElemento(
+        "div",
+        "banho-card-identificacao"
+    );
 
     identificacao.append(
-        criarElemento("h3", "banho-card-nome", item.petNome || "Pet sem nome"),
-        criarElemento("p", "banho-card-tutor", `Tutor: ${item.tutorNome || "-"}`)
+        criarElemento(
+            "h3",
+            "banho-card-nome",
+            item.petNome || "Pet sem nome"
+        ),
+        criarElemento(
+            "p",
+            "banho-card-tutor",
+            `Tutor: ${item.tutorNome || "-"}`
+        )
     );
 
     principal.append(foto, identificacao);
@@ -928,19 +1379,82 @@ function criarCartao(item) {
 
     adicionarInformacao(resumo, "Data", formatarData(item.data));
     adicionarInformacao(resumo, "Horário", item.horario);
-    adicionarInformacao(resumo, "Serviços", Array.isArray(item.servicos) ? item.servicos.map(obterNomeServico).join(", ") : (item.servico || "-"));
-    adicionarInformacao(resumo, "Valor", formatarMoeda(item.valor));
+
+    const nomesServicos = Array.isArray(item.servicos)
+        ? item.servicos.map(obterNomeServico)
+        : item.servico
+            ? [obterNomeServico(item.servico)]
+            : [];
+
+    const nomesFuncoes = Array.isArray(item.funcoesPersonalizadas)
+        ? item.funcoesPersonalizadas.map(funcao => funcao.nome)
+        : [];
+
+    adicionarInformacao(
+        resumo,
+        "Serviços",
+        [...nomesServicos, ...nomesFuncoes].join(", ") || "-"
+    );
+
+    adicionarInformacao(
+        resumo,
+        "Valor",
+        formatarMoeda(item.valor)
+    );
 
     const detalhes = criarElemento("div", "banho-card-detalhes");
     detalhes.hidden = true;
 
     const grade = criarElemento("div", "banho-info-grid");
 
-    adicionarInformacao(grade, "Classificação", obterClassificacao(item));
-    adicionarInformacao(grade, "Profissional", item.profissional || "Não informado");
-    adicionarInformacao(grade, "Dias com o pet", item.diasComPet ? `${item.diasComPet} ${Number(item.diasComPet) === 1 ? "dia" : "dias"}` : "Não informado");
-    adicionarInformacao(grade, "Tipo de diária", item.tipoDiaria || "Não informado");
-    adicionarInformacao(grade, "Descrição da diária", item.descricaoDiaria || "Não informada");
+    adicionarInformacao(
+        grade,
+        "Classificação",
+        obterClassificacao(item)
+    );
+
+    // Exibe o nome e o preço das funções salvos no atendimento.
+    if (
+        Array.isArray(item.funcoesPersonalizadas) &&
+        item.funcoesPersonalizadas.length > 0
+    ) {
+        adicionarInformacao(
+            grade,
+            "Funções personalizadas",
+            item.funcoesPersonalizadas
+                .map(funcao =>
+                    `${funcao.nome} (${formatarMoeda(funcao.preco)})`
+                )
+                .join(", ")
+        );
+    }
+
+    adicionarInformacao(
+        grade,
+        "Profissional",
+        item.profissional || "Não informado"
+    );
+
+    adicionarInformacao(
+        grade,
+        "Dias com o pet",
+        item.diasComPet
+            ? `${item.diasComPet} ${Number(item.diasComPet) === 1 ? "dia" : "dias"}`
+            : "Não informado"
+    );
+
+    adicionarInformacao(
+        grade,
+        "Tipo de diária",
+        item.tipoDiaria || "Não informado"
+    );
+
+    adicionarInformacao(
+        grade,
+        "Descrição da diária",
+        item.descricaoDiaria || "Não informada"
+    );
+
     adicionarInformacao(
         grade,
         "Comissão",
@@ -950,18 +1464,33 @@ function criarCartao(item) {
                 ? formatarMoeda(item.comissaoCalculada)
                 : "Sem comissão"
     );
-    adicionarInformacao(grade, "Subtotal", formatarMoeda(item.subtotal ?? item.valor));
-    if (Number(item.descontoAplicado) > 0) adicionarInformacao(grade, "Desconto", formatarMoeda(item.descontoAplicado));
+
+    adicionarInformacao(
+        grade,
+        "Subtotal",
+        formatarMoeda(item.subtotal ?? item.valor)
+    );
+
+    if (Number(item.descontoAplicado) > 0) {
+        adicionarInformacao(
+            grade,
+            "Desconto",
+            formatarMoeda(item.descontoAplicado)
+        );
+    }
+
     adicionarInformacao(
         grade,
         "Forma de pagamento",
         item.formaPagamento || "Ainda não foi pago"
     );
+
     adicionarInformacao(
         grade,
         "Banco do pagamento",
         item.bancoPagamento || "Não informado"
     );
+
     adicionarInformacao(
         grade,
         "Parcelas",
@@ -969,7 +1498,12 @@ function criarCartao(item) {
             ? `${Number(item.parcelasPagamento) || 1}x`
             : "-"
     );
-    adicionarInformacao(grade, "Status", item.status || "Agendado");
+
+    adicionarInformacao(
+        grade,
+        "Status",
+        item.status || "Agendado"
+    );
 
     detalhes.appendChild(grade);
 
@@ -998,6 +1532,7 @@ function criarCartao(item) {
 
     botaoDetalhes.addEventListener("click", () => {
         detalhes.hidden = !detalhes.hidden;
+
         botaoDetalhes.textContent = detalhes.hidden
             ? "Ler mais"
             : "Mostrar menos";
@@ -1186,9 +1721,16 @@ agendaCards.addEventListener("click", function(event) {
         const excluido = anteriores.find(item =>
             String(item.id) === String(botaoExcluir.dataset.id)
         );
-        if (excluido) excluirRegistroFuncionarioVinculado(excluido, "agenda-banho");
+
+        if (excluido) {
+            excluirRegistroFuncionarioVinculado(
+                excluido,
+                "agenda-banho"
+            );
+        }
 
         atualizarAgenda();
+
         alert("Agendamento excluído com sucesso.");
     }
 });
@@ -1216,6 +1758,17 @@ window.addEventListener("storage", event => {
     if (event.key === CHAVE_FUNCIONARIOS) {
         atualizarSelectFuncionarios();
     }
+
+    if (event.key === FUNCOES_BANHO_KEY) {
+        funcoesBanho = carregarDados(FUNCOES_BANHO_KEY, []);
+
+        if (!Array.isArray(funcoesBanho)) {
+            funcoesBanho = [];
+        }
+
+        renderizarFuncoesBanho();
+        atualizarValorAutomatico();
+    }
 });
 
 // ==============================
@@ -1225,8 +1778,15 @@ window.addEventListener("storage", event => {
 async function carregarTutoresEPetsDoSupabase() {
     try {
         const [resultadoClientes, resultadoPets] = await Promise.all([
-            supabase.from("clientes").select("*").order("id", { ascending: false }),
-            supabase.from("pets").select("*").order("id", { ascending: false })
+            supabase
+                .from("clientes")
+                .select("*")
+                .order("id", { ascending: false }),
+
+            supabase
+                .from("pets")
+                .select("*")
+                .order("id", { ascending: false })
         ]);
 
         if (resultadoClientes.error) throw resultadoClientes.error;
@@ -1249,12 +1809,19 @@ async function carregarTutoresEPetsDoSupabase() {
         atualizarAgenda();
 
     } catch (erro) {
-        console.error("Erro ao carregar tutores e pets do Supabase:", erro);
-        alert("Não foi possível carregar os tutores e pets. Verifique a conexão com o Supabase.");
+        console.error(
+            "Erro ao carregar tutores e pets do Supabase:",
+            erro
+        );
+
+        alert(
+            "Não foi possível carregar os tutores e pets. Verifique a conexão com o Supabase."
+        );
     }
 }
 
 carregarPrecos();
+renderizarFuncoesBanho();
 atualizarSelectFuncionarios();
 atualizarFormaPagamento();
 atualizarAgenda();

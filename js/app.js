@@ -889,3 +889,32 @@ window.addEventListener("storage", () => {
 // ATUALIZA PERIODICAMENTE OS INDICADORES E NOTIFICAÇÕES
 
 setInterval(atualizarDashboard, 5000);
+
+/* LINK PAGAMENTOS CONCLUÍDOS NO MENU */
+(function adicionarLinkPagamentosConcluidos() {
+    const navegacao = document.querySelector(".sidebar nav");
+    if (!navegacao) return;
+
+    const jaExiste = navegacao.querySelector(
+        'a[href="pagamentos-concluidos.html"]'
+    );
+    if (jaExiste) return;
+
+    const linkFinanceiro = navegacao.querySelector(
+        'a[href="financeiro.html"]'
+    );
+    if (!linkFinanceiro) return;
+
+    const link = document.createElement("a");
+    link.href = "pagamentos-concluidos.html";
+    link.textContent = "💳 Pagamentos Concluídos";
+
+    const paginaAtual = window.location.pathname.split("/").pop();
+
+    if (paginaAtual === "pagamentos-concluidos.html") {
+        link.classList.add("active");
+        linkFinanceiro.classList.remove("active");
+    }
+
+    linkFinanceiro.insertAdjacentElement("afterend", link);
+})();

@@ -38,85 +38,74 @@
             font-size: 13px;
             margin-bottom: 22px;
         }
+
         .precos-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    align-items: start;
-    width: 100%;
-}
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            align-items: start;
+            width: 100%;
+        }
 
-.preco-card {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    height: fit-content;
-    box-sizing: border-box;
-    margin: 0;
-    padding: 16px;
-    border: 1px solid #526957;
-    border-radius: 12px;
-    background: #2B362E;
-}
+        .preco-card {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            height: fit-content;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 16px;
+            border: 1px solid #526957;
+            border-radius: 12px;
+            background: #2B362E;
+        }
 
-.preco-card input[type="number"] {
-    box-sizing: border-box;
-}
+        .preco-card input[type="number"] {
+            box-sizing: border-box;
+        }
 
-#agendaForm input[type="checkbox"] {
-    width: auto;
-    margin-right: 7px;
-}
+        #agendaForm input[type="checkbox"] {
+            width: auto;
+            margin-right: 7px;
+        }
 
-#agendaForm label:has(input[type="checkbox"]) {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 9px 0;
-}
+        #agendaForm label:has(input[type="checkbox"]) {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 9px 0;
+        }
 
-#agendaValor,
-#agendaSubtotal {
-    font-weight: bold;
-}
+        #agendaValor,
+        #agendaSubtotal {
+            font-weight: bold;
+        }
 
-.preco-card h4 {
-    color: #D98220;
-    margin: 0 0 15px;
-}
+        .preco-card h4 {
+            color: #D98220;
+            margin: 0 0 15px;
+        }
 
-.preco-card .form-group {
-    margin-bottom: 13px;
-}
+        .preco-card .form-group {
+            margin-bottom: 13px;
+        }
 
-.preco-card .form-group:last-child {
-    margin-bottom: 0;
-}
+        .preco-card .form-group:last-child {
+            margin-bottom: 0;
+        }
 
-.preco-card label {
-    font-size: 13px;
-}
+        .preco-card label {
+            font-size: 13px;
+        }
 
-.preco-card input {
-    width: 100%;
-    padding: 11px;
-    border: 1px solid #526957;
-    border-radius: 8px;
-    background: #202923;
-    color: #E5EDE5;
-}
-
-@media (max-width: 850px) {
-    .precos-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 550px) {
-    .precos-grid {
-        grid-template-columns: 1fr;
-    }
-}
+        .preco-card input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #526957;
+            border-radius: 8px;
+            background: #202923;
+            color: #E5EDE5;
+        }
 
         .precos-acoes {
             display: flex;
@@ -140,6 +129,191 @@
 
         .btn-salvar-precos:hover {
             background: #D98220;
+        }
+
+        /* CADASTRO DE FUNÇÕES */
+
+        .funcoes-painel {
+            margin-top: 24px;
+        }
+
+        .funcoes-card {
+            border: 1px solid #F3D7B2;
+            border-radius: 12px;
+            background: #FFF9F1;
+            overflow: hidden;
+        }
+
+        .funcoes-card summary {
+            padding: 18px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #D98220;
+            list-style-position: inside;
+        }
+
+        .funcoes-card summary:hover {
+            background: #FFF0DA;
+        }
+
+        .funcoes-conteudo {
+            padding: 18px;
+            border-top: 1px solid #F3D7B2;
+        }
+
+        .funcoes-formulario {
+            display: grid;
+            grid-template-columns: 2fr 1fr auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .funcoes-formulario .form-group {
+            margin: 0;
+            min-width: 0;
+        }
+
+        .funcoes-formulario input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #D8DED3;
+            border-radius: 8px;
+            background: white;
+            color: #493A2B;
+        }
+
+        .btn-cadastrar-funcao {
+            border: none;
+            border-radius: 9px;
+            padding: 12px 18px;
+            background: #EB9933;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-cadastrar-funcao:hover {
+            background: #D98220;
+        }
+
+        .lista-funcoes {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .funcao-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            padding: 13px 15px;
+            border: 1px solid #E8E0D5;
+            border-radius: 9px;
+            background: white;
+        }
+
+        .funcao-item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .funcao-item-info strong {
+            color: #493A2B;
+            overflow-wrap: break-word;
+            word-break: normal;
+        }
+
+        .funcao-item-info span {
+            color: #806548;
+            font-size: 13px;
+        }
+
+        .btn-excluir-funcao {
+            flex-shrink: 0;
+            border: none;
+            border-radius: 7px;
+            padding: 9px 12px;
+            background: #F4DEDA;
+            color: #A3473B;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .funcoes-vazio {
+            color: #999;
+            font-size: 13px;
+            padding: 12px 0;
+        }
+
+        /* FUNÇÃO ADICIONAL NO AGENDAMENTO */
+
+        .funcoes-agendamento {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            padding: 15px;
+            border: 1px solid #F3D7B2;
+            border-radius: 10px;
+            background: #FFF9F1;
+        }
+
+        .funcoes-agendamento h4 {
+            color: #D98220;
+            margin: 0 0 8px;
+        }
+
+        .funcoes-agendamento p {
+            color: #806548;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .lista-funcoes-agendamento {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px 15px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .funcao-opcao {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+            padding: 9px 0;
+            color: #493A2B;
+            font-size: 14px;
+        }
+
+        .funcao-opcao label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        .funcao-opcao input {
+            width: auto;
+            flex-shrink: 0;
+        }
+
+        .funcao-opcao span {
+            color: #806548;
+            white-space: nowrap;
+            font-size: 13px;
         }
 
         .campo-parcelas {
@@ -262,9 +436,7 @@
             padding-right: 40px;
             background-color: #FFF9F1;
             color: #493A2B;
-
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23806548' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-
             background-repeat: no-repeat;
             background-position: right 12px center;
         }
@@ -274,13 +446,20 @@
             outline-offset: 1px;
         }
 
-        @media(max-width: 850px) {
-            .precos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 850px) {
+            .precos-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
-        @media(max-width: 650px) {
-            .precos-grid { grid-template-columns: 1fr; }
-            .agenda-resumo { grid-template-columns: 1fr; }
+        @media (max-width: 650px) {
+            .precos-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .agenda-resumo {
+                grid-template-columns: 1fr;
+            }
 
             .agenda-filtros {
                 flex-direction: column;
@@ -293,6 +472,22 @@
 
             .precos-acoes button {
                 width: 100%;
+            }
+
+            .funcoes-formulario {
+                grid-template-columns: 1fr;
+            }
+
+            .funcoes-formulario button {
+                width: 100%;
+            }
+
+            .lista-funcoes-agendamento {
+                grid-template-columns: 1fr;
+            }
+
+            .funcao-item {
+                align-items: center;
             }
         }
 
@@ -332,8 +527,48 @@
             color-scheme: dark;
             background-color: #202923;
             color: #E5EDE5;
-
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23E5D0B5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        }
+
+        body.modo-escuro .funcoes-card,
+        body.modo-escuro .funcoes-agendamento {
+            background: #2B362E;
+            border-color: #526957;
+        }
+
+        body.modo-escuro .funcoes-card summary,
+        body.modo-escuro .funcoes-agendamento h4 {
+            color: #F0AD60;
+        }
+
+        body.modo-escuro .funcoes-card summary:hover {
+            background: #49321F;
+        }
+
+        body.modo-escuro .funcoes-conteudo {
+            border-color: #526957;
+        }
+
+        body.modo-escuro .funcoes-formulario input {
+            background: #202923;
+            color: #E5EDE5;
+            border-color: #526957;
+        }
+
+        body.modo-escuro .funcao-item {
+            background: #202923;
+            border-color: #526957;
+        }
+
+        body.modo-escuro .funcao-item-info strong,
+        body.modo-escuro .funcao-opcao {
+            color: #E5EDE5;
+        }
+
+        body.modo-escuro .funcao-item-info span,
+        body.modo-escuro .funcao-opcao span,
+        body.modo-escuro .funcoes-agendamento p {
+            color: #B5C4B5;
         }
     </style>
 </head>
@@ -445,7 +680,6 @@
 
         </section>
 
-
         <!-- CONFIGURAÇÃO DE PREÇOS -->
 
         <section class="panel client-form">
@@ -459,6 +693,7 @@
             </div>
 
             <div class="precos-grid">
+
                 <div class="preco-card">
                     <h4>🛁 Banho</h4>
                     <div class="form-group"><label for="banhoPequenoCurto">Pequeno — pelo curto (R$)</label><input type="number" id="banhoPequenoCurto" min="0" step="0.01"></div>
@@ -505,6 +740,7 @@
                     <h4>🚗 Transporte</h4>
                     <div class="form-group"><label for="transporte">Taxa de transporte (R$)</label><input type="number" id="transporte" min="0" step="0.01"></div>
                 </div>
+
             </div>
 
             <div class="precos-acoes">
@@ -514,6 +750,69 @@
             </div>
         </section>
 
+        <!-- CADASTRO DE FUNÇÕES -->
+
+        <section class="panel client-form funcoes-painel">
+
+            <h3 class="secao-titulo">🧾 Cadastro de Funções</h3>
+
+            <p class="secao-descricao">
+                Cadastre serviços personalizados e seus respectivos valores.
+            </p>
+
+            <details class="funcoes-card">
+                <summary>➕ Abrir cadastro de funções</summary>
+
+                <div class="funcoes-conteudo">
+
+                    <form id="cadastroFuncoesForm">
+
+                        <div class="funcoes-formulario">
+
+                            <div class="form-group">
+                                <label for="nomeFuncaoBanho">Nome da função *</label>
+                                <input
+                                    type="text"
+                                    id="nomeFuncaoBanho"
+                                    placeholder="Ex.: Escovação especial"
+                                    maxlength="80"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="precoFuncaoBanho">Preço (R$) *</label>
+                                <input
+                                    type="number"
+                                    id="precoFuncaoBanho"
+                                    min="0"
+                                    step="0.01"
+                                    placeholder="0,00"
+                                    required
+                                >
+                            </div>
+
+                            <button
+                                type="submit"
+                                class="btn-cadastrar-funcao"
+                            >
+                                Salvar função
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                    <div class="lista-funcoes" id="listaFuncoesBanho">
+                        <p class="funcoes-vazio">
+                            Nenhuma função personalizada cadastrada.
+                        </p>
+                    </div>
+
+                </div>
+            </details>
+
+        </section>
 
         <!-- NOVO AGENDAMENTO -->
 
@@ -599,6 +898,31 @@
                         </select>
                     </div>
 
+                    <!-- FUNÇÃO ADICIONAL: LOGO ABAIXO DO TIPO DE COMISSÃO -->
+
+                    <div class="form-group full-width">
+
+                        <div class="funcoes-agendamento">
+
+                            <h4>✨ Função adicional</h4>
+
+                            <p>
+                                Selecione as funções cadastradas que serão realizadas neste atendimento.
+                            </p>
+
+                            <div
+                                class="lista-funcoes-agendamento"
+                                id="funcoesPersonalizadasAgendamento"
+                            >
+                                <span class="funcoes-vazio">
+                                    Nenhuma função cadastrada.
+                                </span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
                     <div class="form-group">
                         <label for="agendaValorComissao">Valor da comissão</label>
                         <input
@@ -611,12 +935,14 @@
                         >
                     </div>
 
-
                     <div class="form-group full-width">
+
                         <label>Serviços do atendimento *</label>
+
                         <div class="aviso-agenda" style="margin-bottom:10px">
                             Selecione o banho e/ou os serviços adicionais desejados.
                         </div>
+
                         <div class="form-grid">
                             <label><input type="checkbox" id="servicoBanho"> Banho</label>
                             <label><input type="checkbox" id="servicoShampoo"> Shampoo medicinal (+ adicional)</label>
@@ -627,13 +953,16 @@
                             <label><input type="checkbox" id="servicoDesembolo"> Desembolo</label>
                             <label><input type="checkbox" id="servicoTransporte"> Incluir transporte (+ taxa)</label>
                         </div>
+
                         <div class="form-grid">
+
                             <div class="form-group">
                                 <label>Porte identificado automaticamente</label>
                                 <div id="agendaPorteInfo" class="aviso-agenda">
                                     Selecione um pet para identificar o porte.
                                 </div>
                             </div>
+
                             <div class="form-group">
                                 <label for="agendaTipoPelo">Tipo de pelo *</label>
                                 <select id="agendaTipoPelo" required>
@@ -642,7 +971,9 @@
                                     <option value="longo">Pelo longo</option>
                                 </select>
                             </div>
+
                         </div>
+
                     </div>
 
                     <div class="form-group">
@@ -679,7 +1010,7 @@
                         <input type="text" id="agendaSubtotal" readonly>
                     </div>
 
-<div class="form-group">
+                    <div class="form-group">
                         <label for="agendaFormaPagamento">Forma de pagamento</label>
                         <select id="agendaFormaPagamento">
                             <option value="">Ainda não foi pago</option>
@@ -814,5 +1145,6 @@
 
 <script type="module" src="js/agenda-banho.js?v=9"></script>
 <script src="js/app.js?v=9"></script>
+
 </body>
 </html>

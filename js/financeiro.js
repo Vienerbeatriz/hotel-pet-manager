@@ -2790,3 +2790,375 @@ atualizarFinanceiro();
 atualizarFuncionarios();
 configurarFormulariosCreditos();
 atualizarCreditos();
+// ========================================
+// PAGAMENTO DE FUNCIONÁRIOS
+// ========================================
+
+const CHAVE_PAGAMENTOS_FUNCIONARIOS =
+    "hotelPetPagamentosFuncionarios";
+
+const btnPagamentosFuncionarios =
+    document.getElementById("btnPagamentosFuncionarios");
+
+const pagamentosFuncionariosArea =
+    document.getElementById("pagamentosFuncionariosArea");
+
+const pagamentoFuncionarioForm =
+    document.getElementById("pagamentoFuncionarioForm");
+
+const pagamentoFuncionarioSelect =
+    document.getElementById("pagamentoFuncionarioSelect");
+
+const pagamentoFuncionarioData =
+    document.getElementById("pagamentoFuncionarioData");
+
+const pagamentoFuncionarioValor =
+    document.getElementById("pagamentoFuncionarioValor");
+
+const pagamentosFuncionariosCards =
+    document.getElementById("pagamentosFuncionariosCards");
+
+let pagamentosFuncionarios = carregarLista(
+    CHAVE_PAGAMENTOS_FUNCIONARIOS
+);
+
+// Abrir e fechar a seção
+if (btnPagamentosFuncionarios && pagamentosFuncionariosArea) {
+    btnPagamentosFuncionarios.addEventListener("click", () => {
+        pagamentosFuncionariosArea.hidden =
+            !pagamentosFuncionariosArea.hidden;
+
+        btnPagamentosFuncionarios.textContent =
+            pagamentosFuncionariosArea.hidden
+                ? "💰 Pagamento de Funcionários"
+                : "✖ Fechar pagamentos";
+
+        if (!pagamentosFuncionariosArea.hidden) {
+            atualizarSelectPagamentosFuncionarios();
+            atualizarPagamentosFuncionarios();
+        }
+    });
+}
+
+// Salvar pagamentos
+function salvarPagamentosFuncionarios() {
+    localStorage.setItem(
+        CHAVE_PAGAMENTOS_FUNCIONARIOS,
+        JSON.stringify(pagamentosFuncionarios)
+    );
+}
+
+// Preencher funcionários cadastrados
+function atualizarSelectPagamentosFuncionarios() {
+    if (!pagamentoFuncionarioSelect) return;
+
+    funcionarios = carregarLista(CHAVE_FUNCIONARIOS);
+
+    const selecionado = pagamentoFuncionarioSelect.value;
+
+    pagamentoFuncionarioSelect.innerHTML = `
+        <option value="">Selecione o funcionário</option>
+
+        ${funcionarios.map(funcionario => `
+            <option value="${escaparHTML(funcionario.id)}">
+                ${escaparHTML(funcionario.nome)}
+            </option>
+        `).join("")}
+    `;
+
+    if (funcionarios.some(funcionario =>
+        String(funcionario.id) === String(selecionado)
+    )) {
+        pagamentoFuncionarioSelect.value = selecionado;
+    }
+}
+
+// Converter valores em formato brasileiro
+function converterValorPagamentoFuncionario(valor) {
+    const texto = String(valor ?? "")
+        .trim()
+        .replace(/\s/g, "")
+        .replace(/[R$]/g, "");
+
+    if (!texto) return NaN;
+
+    if (texto.includes(",") && texto.includes(".")) {
+        return Number(texto.replace(/\./g, "").replace(",", "."));
+    }
+
+    if (texto.includes(",")) {
+        return Number(texto.replace(",", "."));
+    }
+
+    return Number(texto);
+}
+
+// Cadastrar pagamento
+if (pagamentoFuncionarioForm) {
+    pagamentoFuncionarioForm.addEventListener("submit", event => {
+        event.preventDefault();
+
+        funcionarios = carregarLista(CHAVE_FUNCIONARIOS);
+
+        const funcionarioId = pagamentoFuncionarioSelect.value;
+
+        const funcionario = funcionarios.find(item =>
+            String(item.id) === String(funcionarioId)
+        );
+
+        const data = pagamentoFuncionarioData.value;
+
+        const valor = converterValorPagamentoFuncionario(
+            pagamentoFuncionarioValor.value
+        );
+
+        if (!funcionario) {
+            alert("Selecione um funcionário cadastrado.");
+            return;
+        }
+
+        if (!obterDataPagamento(data)) {
+            alert("Informe uma data de pagamento válida.");
+            return;
+        }
+
+        if (!Number.isFinite(valor) || valor <= 0) {
+            alert("Informe um valor válido para o pagamento.");
+            return;
+        }
+
+        const novoPagamento = {
+            id: `pag-func-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            funcionarioId: String(funcionario.id),
+            funcionarioNome: funcionario.nome,
+            data,
+            valor,
+            status: "pendente",
+            dataPagamentoRealizado: null
+        };
+
+        pagamentosFuncionarios.push(novoPagamento);
+
+        try {
+            salvarPagamentosFuncionarios();
+
+            pagamentoFuncionarioForm.reset();
+
+            pagamentoFuncionarioData.value = obterDataHoje();
+
+            atualizarSelectPagamentosFuncionarios();
+            atualizarPagamentosFuncionarios();
+
+            alert("Pagamento cadastrado com sucesso!");
+
+        } catch (erro) {
+            console.error("Erro ao cadastrar pagamento:", erro);
+
+            pagamentosFuncionarios =
+                pagamentosFuncionarios.filter(item =>
+                    item.id !== novoPagamento.id
+                );
+
+            alert("Não foi possível cadastrar o pagamento.");
+        }
+    });
+}
+
+// Atualizar lista de pagamentos
+function atualizarPagamentosFuncionarios() {
+    if (!pagamentosFuncionariosCards) return;
+
+    pagamentosFuncionarios =
+        carregarLista(CHAVE_PAGAMENTOS_FUNCIONARIOS);
+
+    if (pagamentosFuncionarios.length === 0) {
+        pagamentosFuncionariosCards.innerHTML = `
+            <p class="mensagem-vazia">
+                Nenhum pagamento cadastrado.
+            </p>
+        `;
+        return;
+    }
+
+    const pagamentosOrdenados = [...pagamentosFuncionarios].sort((a, b) =>
+        String(a.data || "").localeCompare(String(b.data || ""))
+    );
+
+    pagamentosFuncionariosCards.innerHTML =
+        pagamentosOrdenados.map(pagamento => {
+
+            const pago = pagamento.status === "pago";
+
+            return `
+                <div class="financeiro-card">
+
+                    <div class="financeiro-card-topo">
+                        <div>
+                            <h3>
+                                ${escaparHTML(pagamento.funcionarioNome)}
+                            </h3>
+
+                            <small style="color:#777;">
+                                Data prevista:
+                                ${dataFormatada(pagamento.data)}
+                            </small>
+                        </div>
+
+                        <span class="status-pagamento"
+                            style="color:${pago ? "#16A34A" : "#D97706"};">
+                            ${pago ? "Pago" : "Pendente"}
+                        </span>
+                    </div>
+
+                    <div class="financeiro-valores">
+
+                        <div class="financeiro-valor-item">
+                            <span>Valor a receber</span>
+                            <strong>${moeda(pagamento.valor)}</strong>
+                        </div>
+
+                        ${pago ? `
+                            <div class="financeiro-valor-item">
+                                <span>Data em que foi pago</span>
+                                <strong>
+                                    ${dataFormatada(pagamento.dataPagamentoRealizado)}
+                                </strong>
+                            </div>
+                        ` : ""}
+
+                    </div>
+
+                    <div class="form-actions">
+
+                        ${!pago ? `
+                            <button
+                                type="button"
+                                class="btn-primary btn-marcar-pagamento-funcionario"
+                                data-id="${escaparHTML(pagamento.id)}"
+                            >
+                                Marcar como pago
+                            </button>
+                        ` : ""}
+
+                        <button
+                            type="button"
+                            class="btn-excluir btn-excluir-pagamento-funcionario"
+                            data-id="${escaparHTML(pagamento.id)}"
+                        >
+                            Excluir
+                        </button>
+
+                    </div>
+
+                </div>
+            `;
+        }).join("");
+}
+
+// Marcar pagamento como pago ou excluir
+if (pagamentosFuncionariosCards) {
+    pagamentosFuncionariosCards.addEventListener("click", event => {
+
+        const btnPago = event.target.closest(
+            ".btn-marcar-pagamento-funcionario"
+        );
+
+        const btnExcluir = event.target.closest(
+            ".btn-excluir-pagamento-funcionario"
+        );
+
+        if (btnPago) {
+            const id = btnPago.dataset.id;
+
+            const pagamento = pagamentosFuncionarios.find(item =>
+                String(item.id) === String(id)
+            );
+
+            if (!pagamento || pagamento.status === "pago") return;
+
+            const confirmar = confirm(
+                `Confirmar o pagamento de ${moeda(pagamento.valor)} para ${pagamento.funcionarioNome}?`
+            );
+
+            if (!confirmar) return;
+
+            const statusAnterior = pagamento.status;
+            const dataAnterior = pagamento.dataPagamentoRealizado;
+
+            pagamento.status = "pago";
+            pagamento.dataPagamentoRealizado = obterDataHoje();
+
+            try {
+                salvarPagamentosFuncionarios();
+                atualizarPagamentosFuncionarios();
+
+                alert("Pagamento marcado como realizado!");
+
+            } catch (erro) {
+                console.error("Erro ao atualizar pagamento:", erro);
+                pagamento.status = statusAnterior;
+                pagamento.dataPagamentoRealizado = dataAnterior;
+                alert("Não foi possível atualizar o pagamento.");
+            }
+
+            return;
+        }
+
+        if (btnExcluir) {
+            const id = btnExcluir.dataset.id;
+
+            const confirmar = confirm(
+                "Deseja excluir este pagamento cadastrado?"
+            );
+
+            if (!confirmar) return;
+
+            const listaAnterior = [...pagamentosFuncionarios];
+
+            pagamentosFuncionarios =
+                pagamentosFuncionarios.filter(item =>
+                    String(item.id) !== String(id)
+                );
+
+            try {
+                salvarPagamentosFuncionarios();
+                atualizarPagamentosFuncionarios();
+
+            } catch (erro) {
+                console.error("Erro ao excluir pagamento:", erro);
+
+                pagamentosFuncionarios = listaAnterior;
+
+                alert("Não foi possível excluir o pagamento.");
+            }
+        }
+    });
+}
+
+// Data inicial do formulário
+if (pagamentoFuncionarioData && !pagamentoFuncionarioData.value) {
+    pagamentoFuncionarioData.value = obterDataHoje();
+}
+
+// Atualização quando a página for aberta novamente
+window.addEventListener("pageshow", () => {
+    atualizarSelectPagamentosFuncionarios();
+
+    if (pagamentosFuncionariosArea &&
+        !pagamentosFuncionariosArea.hidden) {
+        atualizarPagamentosFuncionarios();
+    }
+});
+
+// Atualizar os pagamentos se houver alteração em outra aba
+window.addEventListener("storage", evento => {
+    if (evento.key !== CHAVE_PAGAMENTOS_FUNCIONARIOS &&
+        evento.key !== CHAVE_FUNCIONARIOS) return;
+
+    atualizarSelectPagamentosFuncionarios();
+
+    if (pagamentosFuncionariosArea &&
+        !pagamentosFuncionariosArea.hidden) {
+        atualizarPagamentosFuncionarios();
+    }
+});
