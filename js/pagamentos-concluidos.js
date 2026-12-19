@@ -105,6 +105,10 @@ function dataHoje() {
     return local.toISOString().slice(0, 10);
 }
 
+// ==============================
+// AGRUPAR COMBINADOS
+// ==============================
+
 function agruparCombinados() {
     const grupos = new Map();
 
@@ -127,10 +131,26 @@ function agruparCombinados() {
     });
 
     return [...grupos.values()].map(grupo => {
-        const recebido = grupo.pagamentos.reduce(
+        const recebidoReal = grupo.pagamentos.reduce(
             (total, item) => total + (Number(item.valor_pago) || 0),
             0
         );
+
+        const registroMaisRecente = [...grupo.pagamentos].sort(
+            (a, b) => String(b.created_at || "").localeCompare(
+                String(a.created_at || "")
+            )
+        )[0];
+
+        const statusManual = registroMaisRecente?.status_manual;
+
+        let recebido = recebidoReal;
+
+        if (statusManual === "Pago") {
+            recebido = grupo.valorTotal;
+        } else if (statusManual === "Pendente") {
+            recebido = 0;
+        }
 
         const restante = Math.max(0, grupo.valorTotal - recebido);
 
@@ -141,6 +161,7 @@ function agruparCombinados() {
                 : "Parcial";
 
         grupo.recebido = recebido;
+        grupo.recebidoReal = recebidoReal;
         grupo.restante = restante;
         grupo.status = status;
 
@@ -172,6 +193,10 @@ function encontrarCombinadoAberto(petId) {
             return String(dataB).localeCompare(String(dataA));
         })[0] || null;
 }
+
+// ==============================
+// CARREGAR PETS E CLIENTES
+// ==============================
 
 async function carregarPetsEClientes() {
     const [resultadoPets, resultadoClientes] = await Promise.all([
@@ -210,6 +235,10 @@ async function carregarPetsEClientes() {
     }
 }
 
+// ==============================
+// CARREGAR REGISTROS
+// ==============================
+
 async function carregarRegistros() {
     const { data, error } = await supabase
         .from(TABELA)
@@ -222,6 +251,10 @@ async function carregarRegistros() {
 
     atualizarTela();
 }
+
+// ==============================
+// ATUALIZAR CAMPOS DO PET
+// ==============================
 
 function atualizarCamposDoPet() {
     const pet = pets.find(item =>
@@ -267,6 +300,10 @@ function atualizarCamposDoPet() {
     }
 }
 
+// ==============================
+// INDICADORES
+// ==============================
+
 function atualizarIndicadores(grupos) {
     const totalRecebido = grupos.reduce(
         (soma, grupo) => soma + grupo.recebido,
@@ -294,6 +331,10 @@ function atualizarIndicadores(grupos) {
     document.getElementById("pcTotalQuitados").textContent =
         quitados;
 }
+
+// ==============================
+// RENDERIZAR LISTA
+// ==============================
 
 function renderizarLista() {
     const busca = elementos.busca.value
@@ -379,9 +420,31 @@ function renderizarLista() {
                             : ""}
                     </div>
 
-                    <span class="pc-status ${classeStatus}">
-                        ${grupo.status}
-                    </span>
+                    <div class="pc-controle-status">
+                        <span class="pc-status ${classeStatus}">
+                            ${grupo.status}
+                        </span>
+
+                        <div class="pc-botoes-status">
+                            <button
+                                type="button"
+                                class="pc-btn-status pc-btn-pago ${grupo.status === "Pago" ? "ativo" : ""}"
+                                data-contrato="${escaparHTML(grupo.contratoId)}"
+                                data-status="Pago"
+                            >
+                                ✓ Pago
+                            </button>
+
+                            <button
+                                type="button"
+                                class="pc-btn-status pc-btn-pendente ${grupo.status === "Pendente" ? "ativo" : ""}"
+                                data-contrato="${escaparHTML(grupo.contratoId)}"
+                                data-status="Pendente"
+                            >
+                                Pendente
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="pc-valores">
@@ -426,6 +489,10 @@ function atualizarTela() {
     renderizarLista();
 }
 
+// ==============================
+// LIMPAR FORMULÁRIO
+// ==============================
+
 function limparFormulario() {
     elementos.form.reset();
 
@@ -440,6 +507,10 @@ function limparFormulario() {
 
     ocultarAviso();
 }
+
+// ==============================
+// SALVAR REGISTRO
+// ==============================
 
 async function salvarRegistro(evento) {
     evento.preventDefault();
@@ -535,7 +606,8 @@ async function salvarRegistro(evento) {
         banco: valorPago > 0
             ? (elementos.banco.value.trim() || null)
             : null,
-        observacao: elementos.observacao.value.trim() || null
+        observacao: elementos.observacao.value.trim() || null,
+        status_manual: null
     };
 
     carregando = true;
@@ -583,6 +655,43 @@ async function salvarRegistro(evento) {
     }
 }
 
+// ==============================
+// ALTERAR SITUAÇÃO DO COMBINADO
+// ==============================
+
+async function atualizarStatusCombinado(contratoId, status) {
+    if (!["Pago", "Pendente"].includes(status)) return;
+
+    try {
+        const { error } = await supabase
+            .from(TABELA)
+            .update({ status_manual: status })
+            .eq("contrato_id", contratoId);
+
+        if (error) throw error;
+
+        await carregarRegistros();
+
+        mostrarAviso(
+            status === "Pago"
+                ? "Combinado marcado como pago!"
+                : "Combinado marcado como pendente!"
+        );
+
+    } catch (erro) {
+        console.error("Erro ao atualizar situação:", erro);
+
+        mostrarAviso(
+            `Não foi possível atualizar a situação: ${erro.message || "Erro desconhecido"}`,
+            "erro"
+        );
+    }
+}
+
+// ==============================
+// EXCLUIR PAGAMENTO
+// ==============================
+
 async function excluirPagamento(id) {
     const registro = registros.find(item =>
         String(item.id) === String(id)
@@ -620,6 +729,10 @@ async function excluirPagamento(id) {
     }
 }
 
+// ==============================
+// EVENTOS
+// ==============================
+
 elementos.pet.addEventListener(
     "change",
     atualizarCamposDoPet
@@ -640,8 +753,6 @@ elementos.filtroStatus.addEventListener(
     renderizarLista
 );
 
-// Ao limpar o formulário, restaura os campos sem chamar
-// limparFormulario novamente e criar um ciclo de reset.
 elementos.form.addEventListener("reset", () => {
     setTimeout(() => {
         elementos.valorRecebido.value = "0";
@@ -668,6 +779,21 @@ elementos.lista.addEventListener("click", evento => {
         excluirPagamento(excluir.dataset.id);
     }
 });
+
+elementos.lista.addEventListener("click", evento => {
+    const botaoStatus = evento.target.closest(".pc-btn-status");
+
+    if (!botaoStatus) return;
+
+    atualizarStatusCombinado(
+        botaoStatus.dataset.contrato,
+        botaoStatus.dataset.status
+    );
+});
+
+// ==============================
+// INICIALIZAÇÃO
+// ==============================
 
 async function iniciar() {
     elementos.data.value = dataHoje();
